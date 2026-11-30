@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16181b">
+<title>Garage Align</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: shop tool, terse, readable at arm's length
+   IDEA: the readout head of an alignment rack, in your pocket
+   PICTURE: a front-view wheel that tilts live with camber (exaggerated)
+   COLOUR and TYPE: asphalt ground, safety-yellow accent, green/red for in/out; Barlow Condensed numbers
+   LAYOUT: one column, big live number on top, steps below */
+:root{color-scheme:dark;--bg:#16181b;--panel:#202328;--line:#33373e;--ink:#f1f2f3;--mute:#9aa1aa;--acc:#ffd23f;--ok:#4cd07d;--bad:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+h1{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.3px}
+.pill{margin-left:auto;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--mute)}
+.pill.on{color:#111;background:var(--ok)}
+nav{display:flex;gap:6px;padding:8px 16px;overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:2}
+nav button{flex:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:600 16px Barlow,sans-serif;min-height:44px}
+nav button[aria-current=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+main{padding:8px 16px 40px;max-width:640px;margin:0 auto}
+section{display:none}section.show{display:block}
+.read{background:var(--panel);border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center;margin-bottom:14px}
+.big{font:700 clamp(54px,18vw,84px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.unit{font-size:.45em;color:var(--mute)}
+.lab{color:var(--mute);font-size:14px}
+svg.wheel{width:130px;height:130px}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;padding:12px 0 12px 40px;position:relative;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:12px;width:28px;height:28px;border-radius:50%;background:var(--panel);color:var(--acc);font:700 16px/28px "Barlow Condensed";text-align:center}
+.btn{display:block;width:100%;margin:10px 0;min-height:52px;border-radius:12px;border:0;background:var(--acc);color:#111;font:700 19px "Barlow Condensed",sans-serif;letter-spacing:.3px}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45}
+.btn:focus-visible,nav button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.res div{background:var(--panel);border-radius:12px;padding:10px 12px}
+.res b{display:block;font:700 30px/1.1 "Barlow Condensed";font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{color:var(--mute);font-size:14px}
+.warn{color:var(--bad)}.good{color:var(--ok)}
+.status{min-height:24px;font-weight:600;color:var(--acc)}
+label{display:block;margin:10px 0 4px;color:var(--mute);font-size:14px}
+input{width:100%;font:16px Barlow;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111317;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+h2{font:700 22px/1.1 "Barlow Condensed";margin:18px 0 6px}
+.seg{display:flex;gap:6px}.seg .btn{margin:6px 0}
+#nosensor{display:none;background:#3a1e1c;border-radius:12px;padding:12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><h1>Garage Align</h1><span class="pill" id="pill">Sensors off</span></header>
+<nav id="nav">
+  <button data-t="setup">Setup</button><button data-t="camber">Camber</button><button data-t="caster">Caster</button><button data-t="toe">Toe</button><button data-t="tape">Tape check</button>
+</nav>
+<main>
+<div id="nosensor"></div>
+
+<section id="setup">
+  <ol class="steps">
+    <li>Tap <b>Start sensors</b> and allow Motion &amp; Orientation access.</li>
+    <li>Lay the phone flat on a table, screen up, and tap <b>Sign check</b>. This only has to be done once per phone.</li>
+    <li>Park on the flattest floor you have, wheels straight, steering wheel centred, normal tyre pressures.</li>
+    <li>Put the phone in the cradle with the screen facing <b>away</b> from the wheel. The V-notch end of the cradle is "UP".</li>
+  </ol>
+  <button class="btn" id="start">Start sensors</button>
+  <button class="btn alt" id="signbtn">Sign check (phone flat, screen up)</button>
+  <p class="status" id="signst"></p>
+  <label for="tire">Tyre diameter (mm), for toe in mm</label>
+  <input id="tire" inputmode="decimal" value="580">
+  <p class="note">195/50R15 and 205/45R16 are both about 580 mm.</p>
+</section>
+
+<section id="camber">
+  <div class="read">
+    <div><div class="lab">Live camber</div><div class="big" id="cLive">--<span class="unit">°</span></div>
+    <div class="lab" id="cOff"></div></div>
+    <svg class="wheel" viewBox="-60 -60 120 120" aria-label="Wheel tilt, exaggerated">
+      <line x1="-58" y1="56" x2="58" y2="56" stroke="#555" stroke-width="3"/>
+      <g id="wg"><rect x="-17" y="-52" width="34" height="104" rx="9" fill="#2b2e33" stroke="#888" stroke-width="2"/>
+      <rect x="-5" y="-38" width="10" height="76" rx="2" fill="#ffd23f"/></g>
+      <line x1="0" y1="-58" x2="0" y2="58" stroke="#fff" stroke-dasharray="3 4" opacity=".35"/>
+    </svg>
+  </div>
+  <ol class="steps">
+    <li>Bar vertical across the wheel, both prongs on the rim lip (12 and 6 o'clock), notch UP. Tap <b>Capture A</b>.</li>
+    <li>Flip the tool end-for-end (notch DOWN), same spots. Tap <b>Capture B</b>. Averaging the two cancels any error in the printed tool.</li>
+  </ol>
+  <div class="seg"><button class="btn" id="cA">Capture A</button><button class="btn" id="cB">Capture B</button></div>
+  <p class="status" id="cSt"></p>
+  <div class="res"><div><span class="lab">Camber</span><b id="cRes">--</b></div><div><span class="lab">Tool error</span><b id="cErr">--</b></div></div>
+  <p class="note">Negative = top of the tyre leans in. After one A+B pair the tool error is saved, and the live reading corrects for it. The floor's side-to-side slope adds straight into camber, so check it with a level.</p>
+</section>
+
+<section id="caster">
+  <div class="read" style="grid-template-columns:1fr 1fr">
+    <div><div class="lab">Steer angle</div><div class="big" id="sLive">--<span class="unit">°</span></div></div>
+    <div><div class="lab">Camber</div><div class="big" id="sCam" style="font-size:44px">--</div></div>
+  </div>
+  <ol class="steps">
+    <li>Front tyres on turn plates, or two greased plastic bags each. Tool on the wheel as for camber, notch UP.</li>
+    <li>Wheels straight: tap <b>Zero steer</b> and keep the tool held on the wheel from now on.</li>
+    <li>Have a helper steer LEFT until the steer angle reads about 20°, then tap <b>Capture left</b>.</li>
+    <li>Steer RIGHT to about −20° and tap <b>Capture right</b>.</li>
+  </ol>
+  <div class="seg"><button class="btn alt" id="sSideL">Left wheel</button><button class="btn alt" id="sSideR">Right wheel</button></div>
+  <button class="btn" id="sZero">Zero steer</button>
+  <div class="seg"><button class="btn" id="sL">Capture left</button><button class="btn" id="sR">Capture right</button></div>
+  <p class="status" id="sSt"></p>
+  <div class="res"><div><span class="lab">Caster</span><b id="sRes">--</b></div><div><span class="lab">Sweep used</span><b id="sSw">--</b></div></div>
+  <p class="note">Caster comes from how much camber changes as you steer. Anything from 15° to 25° each way works, because the app uses the angles you actually reach.</p>
+</section>
+
+<section id="toe">
+  <div class="read" style="grid-template-columns:1fr 1fr">
+    <div><div class="lab">Total toe</div><div class="big" id="tRes">--<span class="unit">°</span></div></div>
+    <div><div class="lab">At the tyre</div><div class="big" id="tMm" style="font-size:44px">--</div></div>
+  </div>
+  <ol class="steps">
+    <li>Bar horizontal across the wheel at hub height, prongs on the rim lip at 3 and 9 o'clock, phone upright, screen out.</li>
+    <li>On the LEFT wheel, tap <b>1 · Left</b> and hold still. The first one takes 4 s while the gyro calibrates.</li>
+    <li>Walk the tool round to the RIGHT wheel of the same axle, keeping the phone upright. Tap <b>2 · Right</b>.</li>
+    <li>Walk back to the LEFT wheel and tap <b>3 · Left again</b>. This measures gyro drift and removes it.</li>
+  </ol>
+  <div class="seg"><button class="btn" id="t1">1 · Left</button><button class="btn" id="t2" disabled>2 · Right</button><button class="btn" id="t3" disabled>3 · Left again</button></div>
+  <p class="status" id="tSt"></p>
+  <div class="res"><div><span class="lab">Drift removed</span><b id="tDr">--</b></div><div><span class="lab">Time</span><b id="tTm">--</b></div></div>
+  <p class="note">Positive = toe-in. Move steadily and finish the loop within about a minute. If the drift is over 0.3°, do it again. Treat the result as a quick check to within about ±0.1°, and confirm final settings with the tape check.</p>
+</section>
+
+<section id="tape">
+  <p class="note">For toe plates, strings or a tape measure: measure across the axle at hub height, between the same tread groove at the front and at the rear of the tyres.</p>
+  <div class="row"><div><label for="fF">Front distance (mm)</label><input id="fF" inputmode="decimal"></div>
+  <div><label for="fR">Rear distance (mm)</label><input id="fR" inputmode="decimal"></div></div>
+  <div class="res"><div><span class="lab">Total toe</span><b id="fDeg">--</b></div><div><span class="lab">Per side</span><b id="fSide">--</b></div></div>
+  <p class="note">Rear minus front, over the tyre diameter set in Setup. Positive = toe-in.</p>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=180/Math.PI, store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const f2=x=>(x>0?'+':'')+x.toFixed(2)+'°';
+const wrap180=a=>((a+540)%360)-180, wrap360=a=>((a%360)+360)%360;
+
+/* ---------- tabs ---------- */
+const tabs=[...document.querySelectorAll('nav button')];
+function show(t){tabs.forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id===t));store.set('tab',t)}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+show(store.get('tab','setup'));
+
+/* ---------- vector + quaternion ---------- */
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], norm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+const qrot=(q,v)=>{const r=qmul(qmul(q,[0,...v]),[q[0],-q[1],-q[2],-q[3]]);return [r[1],r[2],r[3]]};
+
+/* ---------- sensor state ---------- */
+let upSign=store.get('upSign',null), toolOff=store.get('toolOff',0);
+let g=null, last=null, bias=[0,0,0], q=[1,0,0,0], ref=null, live=false, buf=[], audio=null;
+// ref = {u0,e1,e2}: world frame captured when the gyro is zeroed
+function setRef(){q=[1,0,0,0];const u0=upVec();let best=[0,0,1],m=Math.abs(u0[2])<0.9?-1:2;for(const a of [[1,0,0],[0,1,0]]){const d=Math.abs(dot(a,u0));if(d<m){m=d;best=a}}
+  const e1=norm(best.map((v,i)=>v-dot(best,u0)*u0[i]));ref={u0,e1,e2:cross(u0,e1)}}
+const upVec=()=>norm(g.map(v=>v*(upSign||1)));
+const camberOf=u=>-Math.asin(Math.max(-1,Math.min(1,u[2])))*D;
+function heading(){if(!ref)return 0;const n=qrot(q,[0,0,1]);return Math.atan2(dot(n,ref.e2),dot(n,ref.e1))*D}
+
+function onMotion(e){
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  const raw=[a.x,a.y,a.z];g=g?g.map((v,i)=>v+0.12*(raw[i]-v)):raw;
+  const t=e.timeStamp/1000, r=e.rotationRate||{alpha:0,beta:0,gamma:0};
+  const w=[r.beta||0,r.gamma||0,r.alpha||0];   // deg/s about device x,y,z
+  if(last!==null){const dt=Math.min(.1,Math.max(0,t-last));const wr=w.map((v,i)=>(v-bias[i])/D),ang=Math.hypot(...wr)*dt;
+    if(ang>0){const s=Math.sin(ang/2)/(Math.hypot(...wr)||1);q=norm4(qmul(q,[Math.cos(ang/2),wr[0]*s,wr[1]*s,wr[2]*s]))}}
+  last=t;
+  const u=upVec(), c=camberOf(u);
+  buf.push({t,c,w,h:heading(),u});while(buf.length&&t-buf[0].t>6)buf.shift();
+  if(!live){live=true;$('pill').textContent='Sensors live';$('pill').classList.add('on')}
+}
+const norm4=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
+
+$('start').onclick=async()=>{
+  try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}
+    window.addEventListener('devicemotion',onMotion);
+    setTimeout(()=>{if(!live)noSensor('No motion data. Open this page directly in Safari on your iPhone (not inside another app), over https.')},2000);
+  }catch(e){noSensor('Motion access was denied. In Safari, tap aA → Website Settings → Motion & Orientation Access, then reload.')}
+};
+function noSensor(m){const n=$('nosensor');n.textContent=m;n.style.display='block'}
+if(!window.isSecureContext)noSensor('This page must be opened over https for iPhone motion sensors to work.');
+
+function beep(){if(!audio)return;try{const o=audio.createOscillator(),v=audio.createGain();o.frequency.value=1200;v.gain.value=.15;o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+.12)}catch(e){}}
+
+/* wait until still, then average for `dur` seconds */
+function capture(statusEl,dur=1.2){
+  return new Promise((res,rej)=>{
+    if(!live){statusEl.textContent='Start sensors first (Setup).';return rej()}
+    statusEl.textContent='Hold still…';let since=null;const t0=performance.now();
+    const iv=setInterval(()=>{
+      const now=buf.length?buf[buf.length-1].t:0, win=buf.filter(s=>now-s.t<=0.6);
+      const sd=std(win.map(s=>s.c)), rot=Math.max(...win.map(s=>Math.hypot(...s.w.map((v,i)=>v-bias[i]))));
+      const still=win.length>10&&sd<0.06&&rot<1.5;
+      if(!still)since=null;else if(since===null)since=now;
+      if(since!==null&&now-since>=dur){clearInterval(iv);const s=buf.filter(x=>x.t>=since);
+        beep();res({t:now,c:avg(s.map(x=>x.c)),h:circAvg(s.map(x=>x.h)),u:norm([0,1,2].map(i=>avg(s.map(x=>x.u[i])))),w:[0,1,2].map(i=>avg(s.map(x=>x.w[i])))})}
+      if(performance.now()-t0>30000){clearInterval(iv);statusEl.textContent='Could not get a steady reading. Brace the tool and try again.';rej()}
+    },50)});
+}
+const avg=a=>a.reduce((s,v)=>s+v,0)/(a.length||1), std=a=>{const m=avg(a);return Math.sqrt(avg(a.map(v=>(v-m)**2)))};
+const circAvg=a=>{const s=avg(a.map(v=>Math.sin(v/D))),c=avg(a.map(v=>Math.cos(v/D)));return Math.atan2(s,c)*D};
+
+/* ---------- setup ---------- */
+function signText(){$('signst').textContent=upSign===null?'Sign check not done yet.':'Sign check saved ('+(upSign>0?'standard':'inverted')+' axes).'}
+signText();
+$('signbtn').onclick=()=>{if(!live){$('signst').textContent='Start sensors first.';return}
+  const z=g[2];if(Math.abs(z)<8){$('signst').textContent='Lay the phone flat, screen up, and try again.';return}
+  upSign=z>0?1:-1;store.set('upSign',upSign);signText()};
+const tire=$('tire');tire.value=store.get('tire',580);tire.oninput=()=>{store.set('tire',+tire.value||580);tape()};
+const tireD=()=>+tire.value||580;
+
+/* ---------- live loop ---------- */
+setInterval(()=>{if(!live||!buf.length)return;const s=buf[buf.length-1];
+  const c=s.c-toolOff;$('cLive').innerHTML=f2(c).replace('°','<span class="unit">°</span>');
+  $('wg').setAttribute('transform','rotate('+Math.max(-25,Math.min(25,c*5))+')');
+  $('cOff').textContent=upSign===null?'Do the sign check in Setup first':toolOff?'Corrected for tool error '+f2(toolOff):'Raw (do an A+B pair to correct)';
+  $('sCam').textContent=f2(c);if(ref&&steerZeroed)$('sLive').innerHTML=s.h.toFixed(1)+'<span class="unit">°</span>';
+},100);
+
+/* ---------- camber ---------- */
+let cA=null;
+$('cA').onclick=async()=>{try{cA=(await capture($('cSt'))).c;$('cSt').textContent='A = '+f2(cA)+'. Now flip the tool and Capture B.'}catch(e){}};
+$('cB').onclick=async()=>{if(cA===null){$('cSt').textContent='Capture A first.';return}
+  try{const b=(await capture($('cSt'))).c;const cam=(cA+b)/2;toolOff=(cA-b)/2;store.set('toolOff',toolOff);
+  $('cRes').textContent=f2(cam);$('cErr').textContent=f2(toolOff);
+  $('cSt').textContent=Math.abs(toolOff)>1.5?'Tool error is large. Check that both prongs are on the lip.':'Done.';cA=null}catch(e){}};
+
+/* ---------- caster ---------- */
+let side=store.get('side','L'), steerZeroed=false, sCL=null, sCR=null;
+function setSide(s){side=s;store.set('side',s);$('sSideL').style.outline=s==='L'?'3px solid var(--acc)':'';$('sSideR').style.outline=s==='R'?'3px solid var(--acc)':''}
+setSide(side);$('sSideL').onclick=()=>setSide('L');$('sSideR').onclick=()=>setSide('R');
+$('sZero').onclick=async()=>{try{const r=await capture($('sSt'),2);bias=r.w;setRef();steerZeroed=true;sCL=sCR=null;$('sSt').textContent='Zeroed. Steer left to about 20°.'}catch(e){}};
+async function sCap(dir){if(!steerZeroed){$('sSt').textContent='Zero steer first.';return}
+  try{const r=await capture($('sSt'));if(dir==='L')sCL={c:r.c,a:r.h};else sCR={c:r.c,a:r.h};
+  $('sSt').textContent=(dir==='L'?'Left':'Right')+' captured at '+r.h.toFixed(1)+'°.';
+  if(sCL&&sCR){const den=Math.sin(Math.abs(sCL.a)/D)+Math.sin(Math.abs(sCR.a)/D);
+    if(sCL.a<5||sCR.a>-5){$('sSt').textContent='Steer at least 10° each way (left reads +, right reads −).';return}
+    const cas=(side==='L'?(sCL.c-sCR.c):(sCR.c-sCL.c))/den;
+    $('sRes').textContent=cas.toFixed(2)+'°';$('sSw').textContent=sCL.a.toFixed(0)+'° / '+sCR.a.toFixed(0)+'°'}}catch(e){}}
+$('sL').onclick=()=>sCap('L');$('sR').onclick=()=>sCap('R');
+
+/* ---------- toe ---------- */
+let T=[];
+$('t1').onclick=async()=>{T=[];$('t2').disabled=$('t3').disabled=true;steerZeroed=false;
+  try{const r=await capture($('tSt'),4);bias=r.w;setRef();T[0]={t:r.t,h:heading()};$('tSt').textContent='Left captured. Walk to the right wheel.';$('t2').disabled=false}catch(e){}};
+$('t2').onclick=async()=>{try{const r=await capture($('tSt'));T[1]={t:r.t,h:r.h};$('tSt').textContent='Right captured. Walk back to the left wheel.';$('t3').disabled=false}catch(e){}};
+$('t3').onclick=async()=>{try{const r=await capture($('tSt'));T[2]={t:r.t,h:r.h};
+  const drift=wrap180(T[2].h-T[0].h), rate=drift/(T[2].t-T[0].t);
+  const hR=T[1].h-rate*(T[1].t-T[0].t);
+  const toe=wrap180(180-wrap360(T[0].h-hR));
+  $('tRes').innerHTML=f2(toe).replace('°','<span class="unit">°</span>');
+  $('tMm').textContent=(tireD()*Math.sin(toe/D)).toFixed(1)+' mm';
+  $('tDr').textContent=drift.toFixed(2)+'°';$('tDr').className=Math.abs(drift)>0.3?'warn':'good';
+  $('tTm').textContent=(T[2].t-T[0].t).toFixed(0)+' s';
+  $('tSt').textContent=Math.abs(drift)>0.3?'Drift was high. Run it again, moving smoothly.':'Done.';
+  $('t2').disabled=$('t3').disabled=true}catch(e){}};
+
+/* ---------- tape ---------- */
+function tape(){const F=parseFloat($('fF').value),R=parseFloat($('fR').value);if(!(F>0&&R>0)){$('fDeg').textContent=$('fSide').textContent='--';return}
+  const d=R-F, a=Math.asin(Math.max(-1,Math.min(1,d/tireD())))*D;$('fDeg').textContent=f2(a);$('fSide').textContent=f2(a/2)}
+$('fF').oninput=$('fR').oninput=tape;
+}
+</script>
+</body>
+</html>
