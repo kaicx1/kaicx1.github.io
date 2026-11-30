@@ -84,6 +84,43 @@ def cradle():
     return body
 
 
+def cradle_16pro():
+    """Full-length cradle for a bare iPhone 16 Pro (149.6 x 71.5 x 8.25 mm).
+    Closed end = top of phone = UP. Window under the camera bump so the
+    phone back sits flat on the rails. Screen faces up/out."""
+    pw, pl, pt, clr = 71.5, 149.6, 8.3, 0.6
+    base_t, rail_h, wall, stop_t = 6.0, 1.5, 3.0, 3.0
+    inner = pw + 2 * clr
+    W = inner + 2 * wall
+    L = pl + clr                      # pocket length, open at the bottom end
+    x0 = -L / 2                       # bottom (open) end
+    xt = L / 2                        # top of phone sits here
+    base = box(L + stop_t, W, base_t, cx=stop_t / 2)
+    rails = box(L, 5, rail_h, cy=inner / 2 - 9, z0=base_t - 0.01) + \
+            box(L, 5, rail_h, cy=-(inner / 2 - 9), z0=base_t - 0.01)
+    wall_h = rail_h + pt + clr
+    walls = box(L + stop_t, wall, wall_h, cx=stop_t / 2, cy=inner / 2 + wall / 2, z0=base_t - 0.01) + \
+            box(L + stop_t, wall, wall_h, cx=stop_t / 2, cy=-(inner / 2 + wall / 2), z0=base_t - 0.01)
+    stop = box(stop_t, W, wall_h, cx=xt + stop_t / 2, z0=base_t - 0.01)
+    lip_z = base_t + wall_h - 0.02
+    lips = box(L + stop_t, wall + 2.5, 2, cx=stop_t / 2, cy=inner / 2 + wall / 2 - 1.25, z0=lip_z) + \
+           box(L + stop_t, wall + 2.5, 2, cx=stop_t / 2, cy=-(inner / 2 + wall / 2 - 1.25), z0=lip_z)
+    body = base + rails + walls + stop + lips
+    # camera window: top end, on the -y side (camera is top-right seen from the screen)
+    cam = 56.0
+    body -= box(cam, cam, base_t + rail_h + 2, cx=xt - cam / 2, cy=-inner / 2 + cam / 2, z0=-1)
+    # screws on the centre line, clear of the window
+    for x in (-45, -5):
+        body -= cyl(base_t + 2, M5, x=x, z0=-1)
+        body -= cyl(base_t, HEAD_D, x=x, z0=2.5)
+    # V notch in the top of the end stop marks UP
+    body -= Manifold.cylinder(8, 6, 6, 3).rotate([0, 90, 0]).translate([xt - 1, 0, base_t + wall_h + 2])
+    # rubber-band grooves
+    for s in (1, -1):
+        body -= box(4, 1.6, wall_h + 4, cx=-30, cy=s * (W / 2 + 0.2), z0=base_t)
+    return body
+
+
 def save(m, name):
     mesh = m.to_mesh()
     tm = trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3],
@@ -97,3 +134,4 @@ def save(m, name):
 if __name__ == "__main__":
     save(foot(), "foot.stl")
     save(cradle(), "cradle.stl")
+    save(cradle_16pro(), "cradle_iphone16pro.stl")
