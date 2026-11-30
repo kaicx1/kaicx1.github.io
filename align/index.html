@@ -55,7 +55,7 @@ h2{font:700 22px/1.1 "Barlow Condensed";margin:18px 0 6px}
 <body>
 <header><h1>Garage Align</h1><span class="pill" id="pill">Sensors off</span></header>
 <nav id="nav">
-  <button data-t="setup">Setup</button><button data-t="camber">Camber</button><button data-t="caster">Caster</button><button data-t="toe">Toe</button><button data-t="tape">Tape check</button>
+  <button data-t="setup">Setup</button><button data-t="floor">Floor</button><button data-t="camber">Camber</button><button data-t="caster">Caster</button><button data-t="toe">Toe</button><button data-t="tape">Tape check</button>
 </nav>
 <main>
 <div id="nosensor"></div>
@@ -65,7 +65,7 @@ h2{font:700 22px/1.1 "Barlow Condensed";margin:18px 0 6px}
     <li>Tap <b>Start sensors</b> and allow Motion &amp; Orientation access.</li>
     <li>Lay the phone flat on a table, screen up, and tap <b>Sign check</b>. This only has to be done once per phone.</li>
     <li>Park on the flattest floor you have, wheels straight, steering wheel centred, normal tyre pressures.</li>
-    <li>Put the phone in the cradle with the screen facing <b>away</b> from the wheel. The V-notch end of the cradle is "UP".</li>
+    <li>Put the phone in the cradle with the screen facing <b>away</b> from the wheel. The top of the phone goes at the cradle's UP end: the V-notch end, or the closed end on the iPhone 16 Pro cradle.</li>
   </ol>
   <button class="btn" id="start">Start sensors</button>
   <button class="btn alt" id="signbtn">Sign check (phone flat, screen up)</button>
@@ -73,6 +73,25 @@ h2{font:700 22px/1.1 "Barlow Condensed";margin:18px 0 6px}
   <label for="tire">Tyre diameter (mm), for toe in mm</label>
   <input id="tire" inputmode="decimal" value="580">
   <p class="note">195/50R15 and 205/45R16 are both about 580 mm.</p>
+</section>
+
+<section id="floor">
+  <div class="read" style="grid-template-columns:1fr">
+    <div><div class="lab">Live tilt along the bar (UP end higher = +)</div><div class="big" id="fCross">--</div></div>
+  </div>
+  <ol class="steps">
+    <li>Lay a long straight board (a 2×4 works) on the floor <b>across</b> the car, touching the front of both front tyres.</li>
+    <li>Stand the tool on its two prongs on the board, bar along the board, screen up. Point the UP end to the car's <b>right</b>, then tap <b>A</b>. Turn the tool round so UP points <b>left</b>, then tap <b>B</b>.</li>
+    <li>Move the board <b>along</b> the left side, from the front tyre to the rear tyre. Capture with UP pointing to the <b>front</b>, then to the <b>back</b>.</li>
+  </ol>
+  <h2>Across the car</h2>
+  <div class="seg"><button class="btn" id="fxA">A · UP right</button><button class="btn" id="fxB">B · UP left</button></div>
+  <h2>Along the car</h2>
+  <div class="seg"><button class="btn" id="fyA">A · UP front</button><button class="btn" id="fyB">B · UP back</button></div>
+  <p class="status" id="fSt"></p>
+  <div class="res"><div><span class="lab">Left side lower by</span><b id="fXr">--</b></div><div><span class="lab">Nose higher by</span><b id="fYr">--</b></div></div>
+  <button class="btn alt" id="fClr">Clear floor correction</button>
+  <p class="note">Turning the tool round and averaging cancels any difference in the prongs. When these are saved, Camber and Caster correct for the floor automatically. Toe doesn't need it.</p>
 </section>
 
 <section id="camber">
@@ -86,6 +105,7 @@ h2{font:700 22px/1.1 "Barlow Condensed";margin:18px 0 6px}
       <line x1="0" y1="-58" x2="0" y2="58" stroke="#fff" stroke-dasharray="3 4" opacity=".35"/>
     </svg>
   </div>
+  <div class="seg"><button class="btn alt" id="cSideL">Left wheel</button><button class="btn alt" id="cSideR">Right wheel</button></div>
   <ol class="steps">
     <li>Bar vertical across the wheel, both prongs on the rim lip (12 and 6 o'clock), notch UP. Tap <b>Capture A</b>.</li>
     <li>Flip the tool end-for-end (notch DOWN), same spots. Tap <b>Capture B</b>. Averaging the two cancels any error in the printed tool.</li>
@@ -225,24 +245,40 @@ const tireD=()=>+tire.value||580;
 
 /* ---------- live loop ---------- */
 setInterval(()=>{if(!live||!buf.length)return;const s=buf[buf.length-1];
-  const c=s.c-toolOff;$('cLive').innerHTML=f2(c).replace('°','<span class="unit">°</span>');
+  const c=fixCam(s.c);
+  $('fCross').textContent=f2(Math.asin(s.u[1])*D);$('cLive').innerHTML=f2(c).replace('°','<span class="unit">°</span>');
   $('wg').setAttribute('transform','rotate('+Math.max(-25,Math.min(25,c*5))+')');
-  $('cOff').textContent=upSign===null?'Do the sign check in Setup first':toolOff?'Corrected for tool error '+f2(toolOff):'Raw (do an A+B pair to correct)';
+  $('cOff').textContent=upSign===null?'Do the sign check in Setup first':(toolOff?'Tool error '+f2(toolOff)+' removed':'Do an A+B pair to remove tool error')+(floor.x?' · floor '+f2(floor.x)+' removed':'');
   $('sCam').textContent=f2(c);if(ref&&steerZeroed)$('sLive').innerHTML=s.h.toFixed(1)+'<span class="unit">°</span>';
 },100);
+
+/* ---------- floor ---------- */
+let floor=store.get('floor',{x:0,y:0}), fA={};
+// along-bar tilt: up vector on the phone's long axis (UP end higher = +)
+function showFloor(){$('fXr').textContent=floor.x?f2(floor.x):'--';$('fYr').textContent=floor.y?f2(floor.y):'--'}
+showFloor();
+async function fCap(k,ab){try{const r=await capture($('fSt'));const t=Math.asin(r.u[1])*D;
+  if(ab==='A'){fA[k]=t;$('fSt').textContent='A = '+f2(t)+'. Turn the tool round and tap B.';return}
+  if(fA[k]==null){$('fSt').textContent='Capture A first.';return}
+  floor[k]=(fA[k]-t)/2;fA[k]=null;store.set('floor',floor);showFloor();
+  $('fSt').textContent=(k==='x'?'Side-to-side':'Front-to-back')+' saved: '+f2(floor[k])+'.'}catch(e){}}
+$('fxA').onclick=()=>fCap('x','A');$('fxB').onclick=()=>fCap('x','B');$('fyA').onclick=()=>fCap('y','A');$('fyB').onclick=()=>fCap('y','B');
+$('fClr').onclick=()=>{floor={x:0,y:0};store.set('floor',floor);showFloor();$('fSt').textContent='Floor correction cleared.'};
+// raw camber -> true camber: remove tool error, then floor roll (left-low tilts left wheel out, right wheel in)
+const fixCam=raw=>raw-toolOff-(side==='L'?floor.x:-floor.x);
 
 /* ---------- camber ---------- */
 let cA=null;
 $('cA').onclick=async()=>{try{cA=(await capture($('cSt'))).c;$('cSt').textContent='A = '+f2(cA)+'. Now flip the tool and Capture B.'}catch(e){}};
 $('cB').onclick=async()=>{if(cA===null){$('cSt').textContent='Capture A first.';return}
-  try{const b=(await capture($('cSt'))).c;const cam=(cA+b)/2;toolOff=(cA-b)/2;store.set('toolOff',toolOff);
+  try{const b=(await capture($('cSt'))).c;toolOff=(cA-b)/2;const cam=fixCam((cA+b)/2+toolOff);store.set('toolOff',toolOff);
   $('cRes').textContent=f2(cam);$('cErr').textContent=f2(toolOff);
   $('cSt').textContent=Math.abs(toolOff)>1.5?'Tool error is large. Check that both prongs are on the lip.':'Done.';cA=null}catch(e){}};
 
 /* ---------- caster ---------- */
 let side=store.get('side','L'), steerZeroed=false, sCL=null, sCR=null;
-function setSide(s){side=s;store.set('side',s);$('sSideL').style.outline=s==='L'?'3px solid var(--acc)':'';$('sSideR').style.outline=s==='R'?'3px solid var(--acc)':''}
-setSide(side);$('sSideL').onclick=()=>setSide('L');$('sSideR').onclick=()=>setSide('R');
+function setSide(s){side=s;store.set('side',s);for(const k of ['s','c']){$(k+'SideL').style.outline=s==='L'?'3px solid var(--acc)':'';$(k+'SideR').style.outline=s==='R'?'3px solid var(--acc)':''}}
+setSide(side);for(const k of ['s','c']){$(k+'SideL').onclick=()=>setSide('L');$(k+'SideR').onclick=()=>setSide('R')}
 $('sZero').onclick=async()=>{try{const r=await capture($('sSt'),2);bias=r.w;setRef();steerZeroed=true;sCL=sCR=null;$('sSt').textContent='Zeroed. Steer left to about 20°.'}catch(e){}};
 async function sCap(dir){if(!steerZeroed){$('sSt').textContent='Zero steer first.';return}
   try{const r=await capture($('sSt'));if(dir==='L')sCL={c:r.c,a:r.h};else sCR={c:r.c,a:r.h};
@@ -250,7 +286,7 @@ async function sCap(dir){if(!steerZeroed){$('sSt').textContent='Zero steer first
   if(sCL&&sCR){const den=Math.sin(Math.abs(sCL.a)/D)+Math.sin(Math.abs(sCR.a)/D);
     if(sCL.a<5||sCR.a>-5){$('sSt').textContent='Steer at least 10° each way (left reads +, right reads −).';return}
     const cas=(side==='L'?(sCL.c-sCR.c):(sCR.c-sCL.c))/den;
-    $('sRes').textContent=cas.toFixed(2)+'°';$('sSw').textContent=sCL.a.toFixed(0)+'° / '+sCR.a.toFixed(0)+'°'}}catch(e){}}
+    $('sRes').textContent=(cas-floor.y).toFixed(2)+'°'+(floor.y?' (floor '+f2(floor.y)+' removed)':'');$('sSw').textContent=sCL.a.toFixed(0)+'° / '+sCR.a.toFixed(0)+'°'}}catch(e){}}
 $('sL').onclick=()=>sCap('L');$('sR').onclick=()=>sCap('R');
 
 /* ---------- toe ---------- */
