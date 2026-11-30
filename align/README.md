@@ -1,32 +1,41 @@
 # Garage Align: phone wheel-alignment tool
 
-## Print (PETG or PLA, 4 walls, 40% infill, no supports)
-- `foot.stl` ×2: flat side down, prong up
-- `cradle.stl` ×1: flat base down
+App: https://kaicx1.github.io/align (open it in Safari on the iPhone; Share → Add to Home Screen).
+The app's **Build the tool** tab has the same files and instructions, with pictures.
 
-The cradle is sized for a phone 78 mm wide and 11 mm thick, measured with the case on.
-For a different phone, edit `PHONE_W` / `PHONE_T` in `align_tool.py` and run it again
-(`pip install manifold3d trimesh numpy`).
+Print everything in PETG (or PLA if the garage stays cool): 0.2 mm layers, 4 walls, 40% infill, no supports,
+flat side down as it comes in the file. Every part fits a 256 mm bed (Bambu P1S).
 
-## Hardware
-- 500 mm 2020 aluminium extrusion (T-slot or V-slot)
-- 4× M5×10 button-head screws and 4× M5 drop-in T-nuts
-- 1 rubber band (it sits in the grooves on the cradle walls)
+## Version A: all-printed (only needs rubber bands)
+| File | Qty |
+|---|---|
+| spine.stl | 1 |
+| arm.stl | 2 |
+| foot_slide.stl | 2 |
+| pin.stl | 6 (2 spare) |
+| cradle_iphone16pro.stl (bare iPhone 16 Pro) **or** cradle.stl (other phones in a case) | 1 |
 
-## Assemble
-1. Bolt the cradle to the middle of one face of the bar.
-2. Bolt the two feet to the **opposite** face, with the prongs pointing away from the cradle.
-3. Slide the feet so the prong tips sit on the flat face of the rim lip: about 400 mm apart for 15" wheels, 425 mm for 16".
-   Keep the prongs inside the tyre bulge.
-4. Put the phone in the cradle with the screen facing out (away from the wheel). The V-notch end is "UP".
+1. Push an arm into each end of the spine, with the notched end first, until it bottoms out. Crush ribs make it tight.
+2. Push a pin sideways through the spine and arm at each end.
+3. Press the cradle onto the spine's two pegs until they click.
+4. Slide a foot onto each arm with the prong on the side away from the cradle. Pin each foot about
+   200 mm from the centre for 15" wheels, or 212 mm for 16".
+5. Wrap a rubber band round the cradle to hold the phone.
 
-## App
-Host `index.html` on any **https** site and open it in Safari on the iPhone.
-iOS only gives motion sensors to pages served over https.
-In Safari, use Share → Add to Home Screen to get an app icon.
+## Version B: aluminium bar
+`foot.stl` ×2 and a cradle, plus a 500 mm 2020 extrusion, 4× M5×10 screws and 4× M5 T-nuts.
+Bolt the cradle to one face of the bar and the feet to the opposite face, with the prongs pointing away from the cradle.
+
+## Phone placement
+The screen faces out, away from the wheel. The top of the phone goes at the cradle's UP end:
+the V-notch end, or the closed end of the 16 Pro cradle.
+
+## Other phones
+Edit `PHONE_W` / `PHONE_T` in `align_tool.py`, then run `pip install manifold3d trimesh numpy && python3 align_tool.py`.
 
 ## Accuracy
-- **Camber:** the A/B flip cancels errors in the printed tool. Floor cross-slope adds directly to the reading.
-- **Caster:** the steering sweep cancels the tool offset.
-- **Toe:** the gyro method cancels tool yaw error and removes measured drift. Treat it as about ±0.1°,
-  and confirm final toe with tape measures or strings using the app's Tape check tab.
+- **Camber:** the A/B flip cancels errors in the printed tool.
+- **Caster:** the steering sweep cancels the tool's offset.
+- **Toe:** the gyro loop removes drift and cancels the tool's yaw error. Treat it as about ±0.1°,
+  and confirm with the Tape check.
+- **Floor:** measuring the floor slope is optional but recommended. It corrects camber and caster.

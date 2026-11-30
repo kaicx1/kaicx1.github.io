@@ -9,306 +9,488 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: shop tool, terse, readable at arm's length
+/* VOICE: shop tool, plain words, readable at arm's length
    IDEA: the readout head of an alignment rack, in your pocket
-   PICTURE: a front-view wheel that tilts live with camber (exaggerated)
-   COLOUR and TYPE: asphalt ground, safety-yellow accent, green/red for in/out; Barlow Condensed numbers
-   LAYOUT: one column, big live number on top, steps below */
-:root{color-scheme:dark;--bg:#16181b;--panel:#202328;--line:#33373e;--ink:#f1f2f3;--mute:#9aa1aa;--acc:#ffd23f;--ok:#4cd07d;--bad:#ff6b5b}
+   PICTURE: line drawings of the tool on the wheel for every step, plus a live tilting wheel
+   COLOUR and TYPE: asphalt ground, safety-yellow tool, green/red status; Barlow Condensed numbers
+   LAYOUT: one column; live number, then numbered step cards each with a picture */
+:root{color-scheme:dark;--bg:#16181b;--panel:#202328;--panel2:#272a30;--line:#363a41;--ink:#f1f2f3;--mute:#a3a9b2;--acc:#ffd23f;--ok:#4cd07d;--bad:#ff6b5b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
-h1{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.3px}
-.pill{margin-left:auto;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--mute)}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 4px;flex-wrap:wrap}
+h1{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0}
+.mode{margin-left:auto;display:flex;background:var(--panel);border-radius:10px;padding:3px}
+.mode button{border:0;background:none;color:var(--mute);font:600 15px Barlow;padding:8px 12px;border-radius:8px;min-height:38px}
+.mode button[aria-pressed=true]{background:var(--ink);color:#111}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--mute)}
 .pill.on{color:#111;background:var(--ok)}
-nav{display:flex;gap:6px;padding:8px 16px;overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:2}
-nav button{flex:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:600 16px Barlow,sans-serif;min-height:44px}
+nav{display:flex;gap:6px;padding:8px 16px;overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:3;scrollbar-width:none}
+nav button{flex:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 13px;font:600 15px Barlow,sans-serif;min-height:44px}
 nav button[aria-current=true]{background:var(--acc);color:#111;border-color:var(--acc)}
-main{padding:8px 16px 40px;max-width:640px;margin:0 auto}
-section{display:none}section.show{display:block}
-.read{background:var(--panel);border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center;margin-bottom:14px}
-.big{font:700 clamp(54px,18vw,84px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.unit{font-size:.45em;color:var(--mute)}
+main{padding:6px 16px 48px;max-width:680px;margin:0 auto}
+main>section{display:none}main>section.show{display:block}
+.intro{color:var(--mute);margin:4px 0 12px}
+.read{background:var(--panel);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:12px;align-items:center;margin-bottom:12px}
+.read.two{grid-template-columns:1fr 1fr}
+.read svg{width:118px;height:118px}
+.big{font:700 clamp(48px,16vw,76px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mid{font:700 40px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.u{font-size:.45em;color:var(--mute)}
 .lab{color:var(--mute);font-size:14px}
-svg.wheel{width:130px;height:130px}
-.steps{list-style:none;padding:0;margin:0;counter-reset:s}
-.steps li{counter-increment:s;padding:12px 0 12px 40px;position:relative;border-top:1px solid var(--line)}
-.steps li::before{content:counter(s);position:absolute;left:0;top:12px;width:28px;height:28px;border-radius:50%;background:var(--panel);color:var(--acc);font:700 16px/28px "Barlow Condensed";text-align:center}
-.btn{display:block;width:100%;margin:10px 0;min-height:52px;border-radius:12px;border:0;background:var(--acc);color:#111;font:700 19px "Barlow Condensed",sans-serif;letter-spacing:.3px}
-.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
-.btn:disabled{opacity:.45}
-.btn:focus-visible,nav button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wheelpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:4px 0 12px}
+.wheelpick button{white-space:nowrap;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 17px "Barlow Condensed",sans-serif}
+.wheelpick button[aria-pressed=true]{background:var(--ink);color:#111}
+.card{background:var(--panel);border-radius:16px;margin:12px 0;overflow:hidden}
+.card .pic{background:var(--panel2);display:block}
+.card .pic svg{display:block;width:100%;height:auto;max-height:230px}
+.card .txt{padding:12px 16px 14px}
+.card h3{margin:0 0 4px;font:700 21px/1.15 "Barlow Condensed",sans-serif}
+.card h3 .n{color:var(--acc);margin-right:8px}
+.card p{margin:4px 0}
+.why{color:var(--mute);font-size:14px;border-left:3px solid var(--line);padding-left:10px;margin-top:8px!important}
+.btn{display:block;width:100%;margin:10px 0 0;min-height:52px;border-radius:12px;border:0;background:var(--acc);color:#111;font:700 19px "Barlow Condensed",sans-serif}
+.btn.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.seg{display:flex;gap:8px}.seg .btn{flex:1}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.status{min-height:24px;font-weight:600;color:var(--acc);margin:8px 0}
 .res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .res div{background:var(--panel);border-radius:12px;padding:10px 12px}
-.res b{display:block;font:700 30px/1.1 "Barlow Condensed";font-variant-numeric:tabular-nums;white-space:nowrap}
+.res b{display:block;font:700 30px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .note{color:var(--mute);font-size:14px}
 .warn{color:var(--bad)}.good{color:var(--ok)}
-.status{min-height:24px;font-weight:600;color:var(--acc)}
 label{display:block;margin:10px 0 4px;color:var(--mute);font-size:14px}
 input{width:100%;font:16px Barlow;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111317;color:var(--ink)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-h2{font:700 22px/1.1 "Barlow Condensed";margin:18px 0 6px}
-.seg{display:flex;gap:6px}.seg .btn{margin:6px 0}
-#nosensor{display:none;background:#3a1e1c;border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font:700 23px/1.1 "Barlow Condensed",sans-serif;margin:22px 0 6px}
+.tag{display:inline-block;font:600 12px Barlow;padding:2px 8px;border-radius:99px;background:var(--panel2);color:var(--acc);vertical-align:middle}
+#alert{display:none;background:#3a1e1c;border-radius:12px;padding:12px;margin-bottom:12px}
+.adv{display:none}
+body.pro .adv{display:block}
+body.pro .why,body.pro .card .pic{display:none}
+body.pro .card h3{font-size:18px}
+body.pro .card .txt{padding:10px 14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+.dl a{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:10px;background:var(--panel2);color:var(--ink);text-decoration:none;margin:6px 0;font-weight:600}
+.dl a span{color:var(--mute);font-weight:400;white-space:nowrap}
+img.render{width:100%;border-radius:12px;background:#fff;display:block}
+details{background:var(--panel);border-radius:12px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+ol.plain{padding-left:20px}ol.plain li{margin:6px 0}
+@media (prefers-reduced-motion:no-preference){#wg,#lvl{transition:transform .15s}}
 </style>
 </head>
 <body>
-<header><h1>Garage Align</h1><span class="pill" id="pill">Sensors off</span></header>
+<header>
+  <h1>Garage Align</h1><span class="pill" id="pill">Sensors off</span>
+  <div class="mode" role="group" aria-label="Mode"><button id="mBeg" aria-pressed="true">Beginner</button><button id="mPro" aria-pressed="false">Advanced</button></div>
+</header>
 <nav id="nav">
-  <button data-t="setup">Setup</button><button data-t="floor">Floor</button><button data-t="camber">Camber</button><button data-t="caster">Caster</button><button data-t="toe">Toe</button><button data-t="tape">Tape check</button>
+  <button data-t="start">Start</button><button data-t="floor">Floor (optional)</button><button data-t="camber">Camber</button><button data-t="caster">Caster</button><button data-t="toe">Toe</button><button data-t="results">Results</button><button data-t="tape">Tape check</button><button data-t="build">Build the tool</button>
 </nav>
 <main>
-<div id="nosensor"></div>
+<div id="alert"></div>
 
-<section id="setup">
-  <ol class="steps">
-    <li>Tap <b>Start sensors</b> and allow Motion &amp; Orientation access.</li>
-    <li>Lay the phone flat on a table, screen up, and tap <b>Sign check</b>. This only has to be done once per phone.</li>
-    <li>Park on the flattest floor you have, wheels straight, steering wheel centred, normal tyre pressures.</li>
-    <li>Put the phone in the cradle with the screen facing <b>away</b> from the wheel. The top of the phone goes at the cradle's UP end: the V-notch end, or the closed end on the iPhone 16 Pro cradle.</li>
-  </ol>
-  <button class="btn" id="start">Start sensors</button>
-  <button class="btn alt" id="signbtn">Sign check (phone flat, screen up)</button>
-  <p class="status" id="signst"></p>
-  <label for="tire">Tyre diameter (mm), for toe in mm</label>
-  <input id="tire" inputmode="decimal" value="580">
-  <p class="note">195/50R15 and 205/45R16 are both about 580 mm.</p>
+<section id="start">
+  <p class="intro">Garage Align uses your iPhone's motion sensors and a 3D-printed tool to measure camber, caster and toe at home. No tool yet? See <b>Build the tool</b>. Do these steps once before you measure.</p>
+  <div class="card"><div class="pic" data-pic="sensors"></div><div class="txt">
+    <h3><span class="n">1</span>Turn on the sensors</h3>
+    <p>Tap the button, then tap <b>Allow</b> when Safari asks about Motion &amp; Orientation.</p>
+    <p class="why">This page has to be open in Safari itself, over https. Inside another app the sensors are blocked.</p>
+    <button class="btn" id="start">Start sensors</button></div></div>
+  <div class="card"><div class="pic" data-pic="flat"></div><div class="txt">
+    <h3><span class="n">2</span>Sign check (once per phone)</h3>
+    <p>Lay the phone flat on a table, screen up, and tap <b>Sign check</b>.</p>
+    <p class="why">Some phones report gravity upside down. This tells the app which way yours does it.</p>
+    <button class="btn alt" id="signbtn">Sign check</button><p class="status" id="signst"></p></div></div>
+  <div class="card"><div class="pic" data-pic="park"></div><div class="txt">
+    <h3><span class="n">3</span>Park the car</h3>
+    <p>Park on the flattest part of the garage. Roll the last metre straight, then centre the steering wheel. Use normal tyre pressures, with the weight you usually drive with.</p>
+    <p class="why">Alignment changes with ride height. Bounce each corner once so the suspension settles.</p></div></div>
+  <div class="card"><div class="pic" data-pic="cradle"></div><div class="txt">
+    <h3><span class="n">4</span>Put the phone in the cradle</h3>
+    <p>The <b>screen faces out</b>, away from the wheel. The <b>top of the phone</b> goes at the cradle's UP end: the V-notch end, or the closed end on the iPhone 16 Pro cradle. Add a rubber band if the phone slides.</p>
+    <p class="why">The phone must sit the same way every time. A camera bump resting on a rail would tilt it.</p></div></div>
+  <div class="card"><div class="pic" data-pic="floorhint"></div><div class="txt">
+    <h3><span class="n">5</span>Measure the floor <span class="tag">optional · recommended</span></h3>
+    <p>Most garage floors slope toward the door, which skews camber and caster a little. The <b>Floor</b> tab measures it in about 2 minutes, and the app then corrects for it. If you skip it, the app assumes the floor is level.</p>
+    <button class="btn alt" data-go="floor">Go to Floor</button></div></div>
+  <div class="adv"><h2>Settings</h2>
+    <div class="row"><div><label for="setTire">Tyre diameter (mm)</label><input id="setTire" inputmode="decimal"></div>
+    <div><label for="setDur">Capture time (s)</label><input id="setDur" inputmode="decimal"></div>
+    <div><label for="setStill">Stillness limit (°)</label><input id="setStill" inputmode="decimal"></div>
+    <div><label for="setDec">Decimals</label><input id="setDec" inputmode="numeric"></div></div>
+    <p class="note">195/50R15 and 205/45R16 are both about 580 mm. A higher stillness limit captures faster but adds noise.</p>
+    <button class="btn alt" id="resetAll">Reset tool error, floor and results</button>
+  </div>
 </section>
 
 <section id="floor">
-  <div class="read" style="grid-template-columns:1fr">
-    <div><div class="lab">Live tilt along the bar (UP end higher = +)</div><div class="big" id="fCross">--</div></div>
-  </div>
-  <ol class="steps">
-    <li>Lay a long straight board (a 2×4 works) on the floor <b>across</b> the car, touching the front of both front tyres.</li>
-    <li>Stand the tool on its two prongs on the board, bar along the board, screen up. Point the UP end to the car's <b>right</b>, then tap <b>A</b>. Turn the tool round so UP points <b>left</b>, then tap <b>B</b>.</li>
-    <li>Move the board <b>along</b> the left side, from the front tyre to the rear tyre. Capture with UP pointing to the <b>front</b>, then to the <b>back</b>.</li>
-  </ol>
-  <h2>Across the car</h2>
-  <div class="seg"><button class="btn" id="fxA">A · UP right</button><button class="btn" id="fxB">B · UP left</button></div>
-  <h2>Along the car</h2>
-  <div class="seg"><button class="btn" id="fyA">A · UP front</button><button class="btn" id="fyB">B · UP back</button></div>
+  <p class="intro"><span class="tag">optional · recommended</span> Measures how much the floor tilts between the tyres. Everything works without it; this makes camber and caster more accurate.</p>
+  <div class="read"><div><div class="lab">Live tilt along the bar (UP end higher = +)</div><div class="big" id="fLive">--</div></div><div data-pic="level"></div></div>
+  <div class="card"><div class="pic" data-pic="floorAcross"></div><div class="txt">
+    <h3><span class="n">1</span>Across the car</h3>
+    <p>Lay a long straight board (a 2×4, a shelf, a long level) on the floor across the car, touching the front of both front tyres. Stand the tool on its two prongs on the board, screen up.</p>
+    <p>Point UP to the car's <b>right</b> → tap A. Turn the tool round so UP points <b>left</b> → tap B.</p>
+    <p class="why">The two prongs may not be exactly the same length. Measuring both ways round and averaging cancels that.</p>
+    <div class="seg"><button class="btn" id="fxA">A · UP right</button><button class="btn" id="fxB">B · UP left</button></div></div></div>
+  <div class="card"><div class="pic" data-pic="floorAlong"></div><div class="txt">
+    <h3><span class="n">2</span>Along the car</h3>
+    <p>Move the board along the left side, from the front tyre to the rear tyre. UP to the <b>front</b> → tap A. Turn the tool round, UP to the <b>back</b> → tap B.</p>
+    <div class="seg"><button class="btn" id="fyA">A · UP front</button><button class="btn" id="fyB">B · UP back</button></div></div></div>
   <p class="status" id="fSt"></p>
   <div class="res"><div><span class="lab">Left side lower by</span><b id="fXr">--</b></div><div><span class="lab">Nose higher by</span><b id="fYr">--</b></div></div>
   <button class="btn alt" id="fClr">Clear floor correction</button>
-  <p class="note">Turning the tool round and averaging cancels any difference in the prongs. When these are saved, Camber and Caster correct for the floor automatically. Toe doesn't need it.</p>
 </section>
 
 <section id="camber">
-  <div class="read">
-    <div><div class="lab">Live camber</div><div class="big" id="cLive">--<span class="unit">°</span></div>
-    <div class="lab" id="cOff"></div></div>
-    <svg class="wheel" viewBox="-60 -60 120 120" aria-label="Wheel tilt, exaggerated">
-      <line x1="-58" y1="56" x2="58" y2="56" stroke="#555" stroke-width="3"/>
-      <g id="wg"><rect x="-17" y="-52" width="34" height="104" rx="9" fill="#2b2e33" stroke="#888" stroke-width="2"/>
-      <rect x="-5" y="-38" width="10" height="76" rx="2" fill="#ffd23f"/></g>
-      <line x1="0" y1="-58" x2="0" y2="58" stroke="#fff" stroke-dasharray="3 4" opacity=".35"/>
-    </svg>
-  </div>
-  <div class="seg"><button class="btn alt" id="cSideL">Left wheel</button><button class="btn alt" id="cSideR">Right wheel</button></div>
-  <ol class="steps">
-    <li>Bar vertical across the wheel, both prongs on the rim lip (12 and 6 o'clock), notch UP. Tap <b>Capture A</b>.</li>
-    <li>Flip the tool end-for-end (notch DOWN), same spots. Tap <b>Capture B</b>. Averaging the two cancels any error in the printed tool.</li>
-  </ol>
-  <div class="seg"><button class="btn" id="cA">Capture A</button><button class="btn" id="cB">Capture B</button></div>
+  <p class="intro">Camber is how far the top of the tyre leans in or out, seen from the front. Negative = top leans in.</p>
+  <div class="read"><div><div class="lab">Live camber</div><div class="big" id="cLive">--</div><div class="lab" id="cOff"></div></div>
+    <svg viewBox="-60 -60 120 120" aria-label="Wheel tilt, exaggerated 5 times"><line x1="-58" y1="56" x2="58" y2="56" stroke="#666" stroke-width="3"/><g id="wg"><rect x="-17" y="-52" width="34" height="104" rx="9" fill="#2b2e33" stroke="#999" stroke-width="2"/><rect x="-5" y="-38" width="10" height="76" rx="2" fill="#ffd23f"/></g><line x1="0" y1="-58" x2="0" y2="58" stroke="#fff" stroke-dasharray="3 4" opacity=".35"/></svg></div>
+  <div class="lab">Which wheel?</div>
+  <div class="wheelpick" id="camWheel"><button data-w="LF">Left front</button><button data-w="RF">Right front</button><button data-w="LR">Left rear</button><button data-w="RR">Right rear</button></div>
+  <div class="card"><div class="pic" data-pic="camA"></div><div class="txt">
+    <h3><span class="n">1</span>Tool upright, UP at the top</h3>
+    <p>Hold the bar vertical across the middle of the wheel, with both prongs on the <b>rim lip</b> (the flat outer edge of the rim) at 12 and 6 o'clock. Press gently, hold still, and tap <b>Capture A</b>. It beeps when done.</p>
+    <p class="why">Keep the prongs on bare metal, not the tyre or a wheel weight. Move the feet in or out until they land on the lip.</p>
+    <button class="btn" id="cA">Capture A</button></div></div>
+  <div class="card"><div class="pic" data-pic="camB"></div><div class="txt">
+    <h3><span class="n">2</span>Flip it: UP at the bottom</h3>
+    <p>Turn the whole tool upside down, with the screen still facing you, and put the prongs back on the same spots. Tap <b>Capture B</b>.</p>
+    <p class="why">No printed tool is perfect. Its error flips sign when you turn it over, so averaging A and B cancels it. After one A+B pair the app remembers your tool's error.</p>
+    <button class="btn" id="cB">Capture B</button></div></div>
   <p class="status" id="cSt"></p>
-  <div class="res"><div><span class="lab">Camber</span><b id="cRes">--</b></div><div><span class="lab">Tool error</span><b id="cErr">--</b></div></div>
-  <p class="note">Negative = top of the tyre leans in. After one A+B pair the tool error is saved, and the live reading corrects for it. The floor's side-to-side slope adds straight into camber, so check it with a level.</p>
+  <div class="res"><div><span class="lab">Camber <span id="cWl"></span></span><b id="cRes">--</b><span class="note" id="cMean"></span></div><div><span class="lab">Tool error</span><b id="cErr">--</b></div></div>
+  <div class="adv note" id="cRaw"></div>
+  <p class="note" id="cFloorNote"></p>
 </section>
 
 <section id="caster">
-  <div class="read" style="grid-template-columns:1fr 1fr">
-    <div><div class="lab">Steer angle</div><div class="big" id="sLive">--<span class="unit">°</span></div></div>
-    <div><div class="lab">Camber</div><div class="big" id="sCam" style="font-size:44px">--</div></div>
-  </div>
-  <ol class="steps">
-    <li>Front tyres on turn plates, or two greased plastic bags each. Tool on the wheel as for camber, notch UP.</li>
-    <li>Wheels straight: tap <b>Zero steer</b> and keep the tool held on the wheel from now on.</li>
-    <li>Have a helper steer LEFT until the steer angle reads about 20°, then tap <b>Capture left</b>.</li>
-    <li>Steer RIGHT to about −20° and tap <b>Capture right</b>.</li>
-  </ol>
-  <div class="seg"><button class="btn alt" id="sSideL">Left wheel</button><button class="btn alt" id="sSideR">Right wheel</button></div>
-  <button class="btn" id="sZero">Zero steer</button>
-  <div class="seg"><button class="btn" id="sL">Capture left</button><button class="btn" id="sR">Capture right</button></div>
+  <p class="intro">Caster is the backward tilt of the steering axis. The app finds it by steering about 20° each way and measuring how much camber changes.</p>
+  <div class="read two"><div><div class="lab">Steer angle</div><div class="big" id="sLive">--</div></div><div><div class="lab">Camber now</div><div class="mid" id="sCam">--</div></div></div>
+  <div class="wheelpick" id="casWheel"><button data-w="LF">Left front</button><button data-w="RF">Right front</button></div>
+  <div class="card"><div class="pic" data-pic="plates"></div><div class="txt">
+    <h3><span class="n">1</span>Let the front tyres turn freely</h3>
+    <p>Put both front tyres on turn plates, or on two plastic bags each with a little grease or dish soap between them.</p>
+    <p class="why">Tyres stuck to the floor twist the suspension as you steer, which spoils the reading.</p></div></div>
+  <div class="card"><div class="pic" data-pic="camA"></div><div class="txt">
+    <h3><span class="n">2</span>Tool on the wheel, wheels straight</h3>
+    <p>Mount the tool as for camber, with UP at the top. Tap <b>Zero steer</b>, then keep holding the tool on the wheel while a helper does the steering.</p>
+    <button class="btn" id="sZero">Zero steer</button></div></div>
+  <div class="card"><div class="pic" data-pic="steerL"></div><div class="txt">
+    <h3><span class="n">3</span>Steer left about 20°</h3>
+    <p>The helper turns the steering wheel left until the steer angle reads about <b>+20°</b>. Tap <b>Capture left</b>.</p>
+    <button class="btn" id="sL">Capture left</button></div></div>
+  <div class="card"><div class="pic" data-pic="steerR"></div><div class="txt">
+    <h3><span class="n">4</span>Steer right about 20°</h3>
+    <p>Turn right, through centre, to about <b>−20°</b>. Tap <b>Capture right</b>.</p>
+    <p class="why">Anything from 15° to 25° is fine; the app uses the angles you actually reach.</p>
+    <button class="btn" id="sR">Capture right</button></div></div>
   <p class="status" id="sSt"></p>
-  <div class="res"><div><span class="lab">Caster</span><b id="sRes">--</b></div><div><span class="lab">Sweep used</span><b id="sSw">--</b></div></div>
-  <p class="note">Caster comes from how much camber changes as you steer. Anything from 15° to 25° each way works, because the app uses the angles you actually reach.</p>
+  <div class="res"><div><span class="lab">Caster <span id="sWl"></span></span><b id="sRes">--</b></div><div><span class="lab">Sweep</span><b id="sSw">--</b></div></div>
+  <div class="adv note" id="sRaw"></div>
 </section>
 
 <section id="toe">
-  <div class="read" style="grid-template-columns:1fr 1fr">
-    <div><div class="lab">Total toe</div><div class="big" id="tRes">--<span class="unit">°</span></div></div>
-    <div><div class="lab">At the tyre</div><div class="big" id="tMm" style="font-size:44px">--</div></div>
-  </div>
-  <ol class="steps">
-    <li>Bar horizontal across the wheel at hub height, prongs on the rim lip at 3 and 9 o'clock, phone upright, screen out.</li>
-    <li>On the LEFT wheel, tap <b>1 · Left</b> and hold still. The first one takes 4 s while the gyro calibrates.</li>
-    <li>Walk the tool round to the RIGHT wheel of the same axle, keeping the phone upright. Tap <b>2 · Right</b>.</li>
-    <li>Walk back to the LEFT wheel and tap <b>3 · Left again</b>. This measures gyro drift and removes it.</li>
-  </ol>
-  <div class="seg"><button class="btn" id="t1">1 · Left</button><button class="btn" id="t2" disabled>2 · Right</button><button class="btn" id="t3" disabled>3 · Left again</button></div>
+  <p class="intro">Toe is whether the fronts of the tyres point toward each other (toe-in, +) or apart (toe-out, −), seen from above. Measure one axle at a time.</p>
+  <div class="read two"><div><div class="lab">Total toe</div><div class="big" id="tRes">--</div></div><div><div class="lab">At the tyre</div><div class="mid" id="tMm">--</div></div></div>
+  <div class="wheelpick" id="toeAxle"><button data-w="F">Front axle</button><button data-w="R">Rear axle</button></div>
+  <div class="card"><div class="pic" data-pic="toeTool"></div><div class="txt">
+    <h3><span class="n">1</span>Tool sideways on the left wheel</h3>
+    <p>Hold the bar <b>level</b> across the left wheel at hub height, with the prongs on the rim lip at 3 and 9 o'clock and the phone upright. Tap <b>1 · Left</b> and hold still for 4 seconds.</p>
+    <p class="why">Those first seconds calibrate the gyro while the phone is perfectly still.</p>
+    <button class="btn" id="t1">1 · Left</button></div></div>
+  <div class="card"><div class="pic" data-pic="walk1"></div><div class="txt">
+    <h3><span class="n">2</span>Walk to the right wheel</h3>
+    <p>Carry the tool round the <b>front</b> of the car to the right wheel, keeping it roughly upright. Mount it the same way and tap <b>2 · Right</b>.</p>
+    <button class="btn" id="t2" disabled>2 · Right</button></div></div>
+  <div class="card"><div class="pic" data-pic="walk2"></div><div class="txt">
+    <h3><span class="n">3</span>Back to the left wheel</h3>
+    <p>Walk back the same way, mount it on the left wheel again, and tap <b>3 · Left again</b>.</p>
+    <p class="why">Gyros drift slowly. Coming back to where you started shows the drift, and the app removes it. Finish the loop within about a minute.</p>
+    <button class="btn" id="t3" disabled>3 · Left again</button></div></div>
   <p class="status" id="tSt"></p>
-  <div class="res"><div><span class="lab">Drift removed</span><b id="tDr">--</b></div><div><span class="lab">Time</span><b id="tTm">--</b></div></div>
-  <p class="note">Positive = toe-in. Move steadily and finish the loop within about a minute. If the drift is over 0.3°, do it again. Treat the result as a quick check to within about ±0.1°, and confirm final settings with the tape check.</p>
+  <div class="res"><div><span class="lab">Drift removed</span><b id="tDr">--</b></div><div><span class="lab">Loop time</span><b id="tTm">--</b></div></div>
+  <div class="adv note" id="tRaw"></div>
+  <p class="note">Gyro toe is a quick check to about ±0.1°. Confirm final adjustments with the Tape check.</p>
+</section>
+
+<section id="results">
+  <p class="intro">Your latest readings. Every measurement saves here automatically.</p>
+  <div class="card"><div class="pic" id="resPic"></div></div>
+  <div class="adv"><table id="resTable"></table></div>
+  <div class="seg"><button class="btn alt" id="copyRes">Copy as text</button><button class="btn alt" id="clrRes">Clear results</button></div>
+  <p class="status" id="rSt" style="white-space:pre-line"></p>
+  <p class="note">Signs: camber − = top in; toe + = toe-in. Compare with your car's factory or tuning spec.</p>
 </section>
 
 <section id="tape">
-  <p class="note">For toe plates, strings or a tape measure: measure across the axle at hub height, between the same tread groove at the front and at the rear of the tyres.</p>
+  <div class="card"><div class="pic" data-pic="tape"></div><div class="txt">
+    <h3>Toe with a tape measure</h3>
+    <p>Measure across the axle at hub height, between the same tread groove at the <b>front</b> of both tyres, then at the <b>rear</b>. Toe plates or strings work too.</p></div></div>
   <div class="row"><div><label for="fF">Front distance (mm)</label><input id="fF" inputmode="decimal"></div>
   <div><label for="fR">Rear distance (mm)</label><input id="fR" inputmode="decimal"></div></div>
   <div class="res"><div><span class="lab">Total toe</span><b id="fDeg">--</b></div><div><span class="lab">Per side</span><b id="fSide">--</b></div></div>
-  <p class="note">Rear minus front, over the tyre diameter set in Setup. Positive = toe-in.</p>
+  <p class="note">Rear minus front, over the tyre diameter (580 mm unless changed in Advanced settings). Rear wider = toe-in.</p>
+</section>
+
+<section id="build">
+  <p class="intro">Two versions of the same tool. Both work with this app and use the same spacing between the feet.</p>
+  <h2>A · All-printed <span class="tag">easiest</span></h2>
+  <img class="render" src="printed_render.png" alt="All-printed tool: yellow spine and arms, orange feet and cradle, red pins" loading="lazy">
+  <p>Needs only a 3D printer and rubber bands.</p>
+  <div class="dl">
+    <a href="spine.stl" download>spine.stl <span>×1</span></a>
+    <a href="arm.stl" download>arm.stl <span>×2</span></a>
+    <a href="foot_slide.stl" download>foot_slide.stl <span>×2</span></a>
+    <a href="pin.stl" download>pin.stl <span>×6 (2 spare)</span></a>
+    <a href="cradle_iphone16pro.stl" download>cradle_iphone16pro.stl <span>bare iPhone 16 Pro</span></a>
+    <a href="cradle.stl" download>cradle.stl <span>other phones, in a case</span></a>
+  </div>
+  <details open><summary>Assembly</summary><ol class="plain">
+    <li>Push an arm into each end of the spine, notched end first, until it bottoms out. It should be tight: small ribs inside crush to take out any wobble.</li>
+    <li>Push a pin sideways through the spine and arm at each end.</li>
+    <li>Press the cradle onto the spine's two pegs until they click. The short cradle sits off-centre, which is fine.</li>
+    <li>Slide a foot onto each arm with the prong on the opposite side from the cradle. Pin each foot about 200 mm from the centre for 15" wheels, or 212 mm for 16". In use, move them until the prongs land on the rim lip.</li>
+    <li>Use a rubber band round the cradle to hold the phone.</li></ol></details>
+  <h2>B · Aluminium bar</h2>
+  <img class="render" src="tool_render.png" alt="Bar version: aluminium extrusion with printed feet and cradle" loading="lazy">
+  <p>Stiffer. Also needs a 500 mm 2020 aluminium extrusion, 4 × M5×10 screws and 4 × M5 T-nuts.</p>
+  <div class="dl">
+    <a href="foot.stl" download>foot.stl <span>×2</span></a>
+    <a href="cradle_iphone16pro.stl" download>cradle_iphone16pro.stl <span>bare iPhone 16 Pro</span></a>
+    <a href="cradle.stl" download>cradle.stl <span>other phones, in a case</span></a>
+  </div>
+  <h2>Print settings</h2>
+  <p>PETG (or PLA if the garage stays cool), 0.2 mm layers, 4 walls, 40% infill, no supports. Print every part as it comes in the file, flat side down. Everything fits a 256 mm bed such as a Bambu P1S.</p>
+  <details><summary>Different phone or case?</summary>
+    <p>Download <a href="align_tool.py" download style="color:var(--acc)">align_tool.py</a>, set <code>PHONE_W</code> and <code>PHONE_T</code> to your phone's width and thickness, and run it with Python after <code>pip install manifold3d trimesh numpy</code>.</p></details>
 </section>
 </main>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const D=180/Math.PI, store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const f2=x=>(x>0?'+':'')+x.toFixed(2)+'°';
+const D=180/Math.PI;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({tire:580,dur:1.2,still:0.06,dec:2},store.get('cfg',{}));
+const f2=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(cfg.dec)+'°';
+const big=x=>f2(x).replace('°','<span class="u">°</span>');
 const wrap180=a=>((a+540)%360)-180, wrap360=a=>((a%360)+360)%360;
 
-/* ---------- tabs ---------- */
-const tabs=[...document.querySelectorAll('nav button')];
-function show(t){tabs.forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id===t));store.set('tab',t)}
-tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
-show(store.get('tab','setup'));
+/* ---------- pictures ---------- */
+const C={tire:'#3a3d43',rim:'#8d939c',tool:'#ffd23f',ink:'#f1f2f3',mute:'#a3a9b2',scr:'#2b6476',ph:'#0d0e10'};
+const defs='<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="'+C.ink+'"/></marker></defs>';
+const svg=(vb,body)=>`<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${defs}${body}</svg>`;
+const T=(x,y,s,o='')=>`<text ${o} x="${x}" y="${y}" fill="${C.ink}" font-family="Barlow,sans-serif" font-size="13">${s}</text>`;
+const arrow=(d,w=2)=>`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="${w}" marker-end="url(#ah)"/>`;
+function phone(x,y,w,h,rot=0,label=true){return `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="5" fill="${C.ph}" stroke="#555"/><rect x="${-w/2+3}" y="${-h/2+5}" width="${w-6}" height="${h-10}" rx="2" fill="${C.scr}"/>`+
+  (label?`<path d="M-6 ${-h/2+16}L0 ${-h/2+9}L6 ${-h/2+16}" fill="none" stroke="${C.tool}" stroke-width="2.5"/><text x="0" y="${-h/2+28}" fill="${C.tool}" font-size="9" font-weight="700" text-anchor="middle" font-family="Barlow">UP</text>`:'')+'</g>'}
+function wheelTool(cx,cy,R,mode){
+  const lip=R*0.74;let s=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.tire}"/><circle cx="${cx}" cy="${cy}" r="${lip+4}" fill="${C.rim}"/><circle cx="${cx}" cy="${cy}" r="${lip-7}" fill="#5d636b"/>`;
+  for(let i=0;i<5;i++){const a=i*72*Math.PI/180;s+=`<line x1="${cx}" y1="${cy}" x2="${cx+Math.sin(a)*(lip-8)}" y2="${cy-Math.cos(a)*(lip-8)}" stroke="#7b818a" stroke-width="9"/>`}
+  s+=`<circle cx="${cx}" cy="${cy}" r="10" fill="#9aa0a8"/>`;
+  if(!mode)return s;
+  const rot=mode==='h'?90:0;
+  s+=`<g transform="translate(${cx} ${cy}) rotate(${rot})"><rect x="-5" y="${-R-6}" width="10" height="${2*R+12}" rx="2" fill="#c9ccd1"/><circle cx="0" cy="${-lip}" r="5" fill="${C.tool}" stroke="#111"/><circle cx="0" cy="${lip}" r="5" fill="${C.tool}" stroke="#111"/></g>`;
+  return s+(mode==='h'?phone(cx,cy,40,70,0):phone(cx,cy,34,64,mode==='vB'?180:0));
+}
+function car(cx,cy,opt={}){
+  const W=84,H=176,wx=W/2+2,wy=H/2-36,st=opt.steer||0;
+  let s=`<rect x="${cx-W/2}" y="${cy-H/2}" width="${W}" height="${H}" rx="26" fill="#3b4048" stroke="#596069"/><rect x="${cx-W/2+12}" y="${cy-H/2+40}" width="${W-24}" height="34" rx="8" fill="#2a2e34"/>`;
+  for(const [x,y,fr] of [[-wx,-wy,1],[wx,-wy,1],[-wx,wy,0],[wx,wy,0]]){const k=(x<0?'L':'R')+(fr?'F':'R'),hl=opt.hi&&opt.hi.includes(k);
+    s+=`<rect x="${cx+x-7}" y="${cy+y-17}" width="14" height="34" rx="4" fill="${hl?C.tool:'#15171a'}" stroke="#777" transform="rotate(${fr?-st:0} ${cx+x} ${cy+y})"/>`}
+  return s+(opt.nolabel?'':T(cx,cy-H/2-8,'FRONT','text-anchor="middle" font-size="11" fill="'+C.mute+'"'));
+}
+const pics={
+  sensors:()=>svg('0 0 320 150',phone(160,75,62,118,0,false)+`<rect x="122" y="60" width="76" height="30" rx="6" fill="#e9eaec"/>`+T(160,80,'Allow','text-anchor="middle" font-weight="700" fill="#0a84ff"')+T(160,30,'Motion &amp; Orientation','text-anchor="middle"')),
+  flat:()=>svg('0 0 320 150',`<line x1="40" y1="112" x2="280" y2="112" stroke="${C.mute}" stroke-width="3"/><rect x="90" y="102" width="140" height="10" rx="4" fill="${C.ph}"/><rect x="96" y="99" width="128" height="3" fill="${C.scr}"/>`+arrow('M160 92 V40')+T(170,54,'screen up')+T(96,136,'phone lying flat on a table','fill="'+C.mute+'"')),
+  park:()=>svg('0 0 320 210',car(140,112)+T(200,96,'wheels straight')+T(200,114,'flattest spot')+T(200,132,'normal pressures')),
+  cradle:()=>svg('0 0 320 190',`<rect x="60" y="62" width="200" height="74" rx="6" fill="#c98a1c"/><rect x="66" y="68" width="188" height="62" rx="4" fill="#8a5d12"/><rect x="252" y="58" width="10" height="82" fill="#e3a52a"/>`+phone(158,99,58,120,90)+arrow('M30 99 H70')+T(14,90,'slide in')+T(236,40,'UP end')+arrow('M258 44 V56',1.5)+T(60,172,'screen faces out, away from the wheel','fill="'+C.mute+'"')),
+  floorhint:()=>svg('0 0 320 120',`<path d="M30 92 L290 70" stroke="${C.mute}" stroke-width="4"/><rect x="120" y="60" width="80" height="10" rx="3" fill="${C.tool}" transform="rotate(-5 160 65)"/>`+T(40,110,'garage floors usually slope toward the door','fill="'+C.mute+'"')),
+  level:()=>svg('-60 -60 120 120',`<line x1="-58" y1="30" x2="58" y2="30" stroke="#666" stroke-width="2"/><g id="lvl"><rect x="-55" y="-6" width="110" height="12" rx="3" fill="${C.tool}"/><circle cx="-42" cy="12" r="4" fill="${C.tool}"/><circle cx="42" cy="12" r="4" fill="${C.tool}"/></g>`),
+  floorAcross:()=>svg('0 0 320 220',car(160,122)+`<rect x="80" y="42" width="160" height="10" fill="#b08a5a"/><rect x="128" y="38" width="64" height="18" rx="3" fill="${C.tool}"/>`+arrow('M200 24 H238')+T(242,28,'A: UP right')+arrow('M120 24 H82')+T(6,28,'B: UP left')),
+  floorAlong:()=>svg('0 0 320 220',car(176,116)+`<rect x="102" y="32" width="10" height="170" fill="#b08a5a"/><rect x="98" y="84" width="18" height="64" rx="3" fill="${C.tool}"/>`+arrow('M76 104 V66')+T(14,58,'A: UP front')+arrow('M76 128 V166')+T(14,186,'B: UP back')),
+  camA:()=>svg('0 0 320 230',wheelTool(160,115,100,'v')+T(10,22,'prongs on the rim lip','fill="'+C.mute+'"')+arrow('M74 28 L150 39',1.2)),
+  camB:()=>svg('0 0 320 230',wheelTool(160,115,100,'vB')+`<path d="M276 80 A36 36 0 1 1 276 150" fill="none" stroke="${C.ink}" stroke-width="2" marker-end="url(#ah)"/>`+T(206,224,'flipped: UP at the bottom')),
+  plates:()=>svg('0 0 320 170',`<rect x="60" y="120" width="200" height="12" rx="3" fill="#9aa0a8"/><rect x="66" y="112" width="188" height="8" rx="2" fill="#c4c8ce"/><rect x="110" y="20" width="100" height="92" rx="16" fill="${C.tire}"/>`+T(40,158,'turn plates, or 2 bags with grease between','fill="'+C.mute+'"')),
+  steerL:()=>svg('0 0 320 220',car(160,124,{steer:20,hi:['LF','RF']})+`<path d="M214 62 A52 52 0 0 0 170 18" fill="none" stroke="${C.ink}" stroke-width="2" marker-end="url(#ah)"/>`+T(222,44,'about +20°')),
+  steerR:()=>svg('0 0 320 220',car(160,124,{steer:-20,hi:['LF','RF']})+`<path d="M106 62 A52 52 0 0 1 150 18" fill="none" stroke="${C.ink}" stroke-width="2" marker-end="url(#ah)"/>`+T(24,44,'about −20°')),
+  toeTool:()=>svg('0 0 320 230',wheelTool(160,115,100,'h')+T(10,22,'bar level, at hub height','fill="'+C.mute+'"')),
+  walk1:()=>svg('0 0 320 220',car(160,126,{hi:['LF','RF'],nolabel:1})+`<path d="M104 80 C104 4 216 4 216 80" fill="none" stroke="${C.tool}" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#ah)"/>`+T(40,98,'1 here')+T(230,98,'2 here')),
+  walk2:()=>svg('0 0 320 220',car(160,126,{hi:['LF','RF'],nolabel:1})+`<path d="M216 80 C216 4 104 4 104 80" fill="none" stroke="${C.tool}" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#ah)"/>`+T(10,98,'3 back here')),
+  tape:()=>svg('0 0 320 200',`<rect x="60" y="40" width="22" height="110" rx="5" fill="${C.tire}"/><rect x="238" y="40" width="22" height="110" rx="5" fill="${C.tire}"/>`+arrow('M86 54 H234')+arrow('M234 54 H86')+arrow('M86 136 H234')+arrow('M234 136 H86')+T(144,46,'front')+T(146,160,'rear')+T(118,190,'seen from above','fill="'+C.mute+'"'))
+};
+document.querySelectorAll('[data-pic]').forEach(el=>{const f=pics[el.dataset.pic];if(f)el.innerHTML=f()});
 
-/* ---------- vector + quaternion ---------- */
+/* ---------- tabs + mode ---------- */
+const tabs=[...document.querySelectorAll('nav button')];
+function show(t){tabs.forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('show',s.id===t));store.set('tab',t);if(t==='results')drawResults();try{scrollTo(0,0)}catch(e){}}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+function setMode(pro){document.body.classList.toggle('pro',pro);$('mBeg').setAttribute('aria-pressed',!pro);$('mPro').setAttribute('aria-pressed',pro);store.set('pro',pro)}
+$('mBeg').onclick=()=>setMode(false);$('mPro').onclick=()=>setMode(true);
+
+/* ---------- maths ---------- */
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], norm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
 const qrot=(q,v)=>{const r=qmul(qmul(q,[0,...v]),[q[0],-q[1],-q[2],-q[3]]);return [r[1],r[2],r[3]]};
+const norm4=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
+const avg=a=>a.reduce((s,v)=>s+v,0)/(a.length||1), std=a=>{const m=avg(a);return Math.sqrt(avg(a.map(v=>(v-m)**2)))};
+const circAvg=a=>Math.atan2(avg(a.map(v=>Math.sin(v/D))),avg(a.map(v=>Math.cos(v/D))))*D;
+const clamp1=x=>Math.max(-1,Math.min(1,x));
 
-/* ---------- sensor state ---------- */
-let upSign=store.get('upSign',null), toolOff=store.get('toolOff',0);
-let g=null, last=null, bias=[0,0,0], q=[1,0,0,0], ref=null, live=false, buf=[], audio=null;
-// ref = {u0,e1,e2}: world frame captured when the gyro is zeroed
+/* ---------- sensors ---------- */
+let upSign=store.get('upSign',null), toolOff=store.get('toolOff',0), floor=store.get('floor',{x:0,y:0}), results=store.get('res',{cam:{},cas:{},toe:{}});
+let g=null,last=null,bias=[0,0,0],q=[1,0,0,0],ref=null,live=false,buf=[],audio=null,steerZeroed=false;
+const upVec=()=>norm(g.map(v=>v*(upSign||1)));
+const camberOf=u=>-Math.asin(clamp1(u[2]))*D;
 function setRef(){q=[1,0,0,0];const u0=upVec();let best=[0,0,1],m=Math.abs(u0[2])<0.9?-1:2;for(const a of [[1,0,0],[0,1,0]]){const d=Math.abs(dot(a,u0));if(d<m){m=d;best=a}}
   const e1=norm(best.map((v,i)=>v-dot(best,u0)*u0[i]));ref={u0,e1,e2:cross(u0,e1)}}
-const upVec=()=>norm(g.map(v=>v*(upSign||1)));
-const camberOf=u=>-Math.asin(Math.max(-1,Math.min(1,u[2])))*D;
 function heading(){if(!ref)return 0;const n=qrot(q,[0,0,1]);return Math.atan2(dot(n,ref.e2),dot(n,ref.e1))*D}
-
 function onMotion(e){
   const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
   const raw=[a.x,a.y,a.z];g=g?g.map((v,i)=>v+0.12*(raw[i]-v)):raw;
-  const t=e.timeStamp/1000, r=e.rotationRate||{alpha:0,beta:0,gamma:0};
-  const w=[r.beta||0,r.gamma||0,r.alpha||0];   // deg/s about device x,y,z
-  if(last!==null){const dt=Math.min(.1,Math.max(0,t-last));const wr=w.map((v,i)=>(v-bias[i])/D),ang=Math.hypot(...wr)*dt;
-    if(ang>0){const s=Math.sin(ang/2)/(Math.hypot(...wr)||1);q=norm4(qmul(q,[Math.cos(ang/2),wr[0]*s,wr[1]*s,wr[2]*s]))}}
-  last=t;
-  const u=upVec(), c=camberOf(u);
-  buf.push({t,c,w,h:heading(),u});while(buf.length&&t-buf[0].t>6)buf.shift();
-  if(!live){live=true;$('pill').textContent='Sensors live';$('pill').classList.add('on')}
+  const t=e.timeStamp/1000,r=e.rotationRate||{},w=[r.beta||0,r.gamma||0,r.alpha||0];
+  if(last!==null){const dt=Math.min(.1,Math.max(0,t-last)),wr=w.map((v,i)=>(v-bias[i])/D),mag=Math.hypot(...wr),ang=mag*dt;
+    if(ang>0){const s=Math.sin(ang/2)/mag;q=norm4(qmul(q,[Math.cos(ang/2),wr[0]*s,wr[1]*s,wr[2]*s]))}}
+  last=t;const u=upVec();
+  buf.push({t,c:camberOf(u),w,h:heading(),u});while(buf.length&&t-buf[0].t>6)buf.shift();
+  if(!live){live=true;$('pill').textContent='Sensors live';$('pill').classList.add('on');$('alert').style.display='none'}
 }
-const norm4=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
-
+function alertMsg(m){const n=$('alert');n.textContent=m;n.style.display='block'}
 $('start').onclick=async()=>{
   try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}
     window.addEventListener('devicemotion',onMotion);
-    setTimeout(()=>{if(!live)noSensor('No motion data. Open this page directly in Safari on your iPhone (not inside another app), over https.')},2000);
-  }catch(e){noSensor('Motion access was denied. In Safari, tap aA → Website Settings → Motion & Orientation Access, then reload.')}
-};
-function noSensor(m){const n=$('nosensor');n.textContent=m;n.style.display='block'}
-if(!window.isSecureContext)noSensor('This page must be opened over https for iPhone motion sensors to work.');
-
+    setTimeout(()=>{if(!live)alertMsg('No motion data yet. Open this page directly in Safari on your iPhone, not inside another app.')},2000);
+  }catch(e){alertMsg('Motion access was denied. In Safari tap aA → Website Settings → Motion & Orientation Access → Allow, then reload.')}};
+if(!window.isSecureContext)alertMsg('Open this page over https; iPhone motion sensors only work on secure pages.');
 function beep(){if(!audio)return;try{const o=audio.createOscillator(),v=audio.createGain();o.frequency.value=1200;v.gain.value=.15;o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+.12)}catch(e){}}
-
-/* wait until still, then average for `dur` seconds */
-function capture(statusEl,dur=1.2){
+function capture(el,dur=cfg.dur){
   return new Promise((res,rej)=>{
-    if(!live){statusEl.textContent='Start sensors first (Setup).';return rej()}
-    statusEl.textContent='Hold still…';let since=null;const t0=performance.now();
+    if(!live){el.textContent='Start the sensors first (Start tab).';return rej()}
+    el.textContent='Hold still…';let since=null;const t0=performance.now();
     const iv=setInterval(()=>{
-      const now=buf.length?buf[buf.length-1].t:0, win=buf.filter(s=>now-s.t<=0.6);
-      const sd=std(win.map(s=>s.c)), rot=Math.max(...win.map(s=>Math.hypot(...s.w.map((v,i)=>v-bias[i]))));
-      const still=win.length>10&&sd<0.06&&rot<1.5;
+      const now=buf.length?buf[buf.length-1].t:0,win=buf.filter(s=>now-s.t<=0.6);
+      const sd=std(win.map(s=>s.c)),rot=Math.max(...win.map(s=>Math.hypot(...s.w.map((v,i)=>v-bias[i]))));
+      const still=win.length>10&&sd<cfg.still&&rot<1.5;
       if(!still)since=null;else if(since===null)since=now;
-      if(since!==null&&now-since>=dur){clearInterval(iv);const s=buf.filter(x=>x.t>=since);
-        beep();res({t:now,c:avg(s.map(x=>x.c)),h:circAvg(s.map(x=>x.h)),u:norm([0,1,2].map(i=>avg(s.map(x=>x.u[i])))),w:[0,1,2].map(i=>avg(s.map(x=>x.w[i])))})}
-      if(performance.now()-t0>30000){clearInterval(iv);statusEl.textContent='Could not get a steady reading. Brace the tool and try again.';rej()}
+      if(since!==null&&now-since>=dur){clearInterval(iv);const s=buf.filter(x=>x.t>=since);beep();
+        res({t:now,c:avg(s.map(x=>x.c)),sd:std(s.map(x=>x.c)),h:circAvg(s.map(x=>x.h)),u:norm([0,1,2].map(i=>avg(s.map(x=>x.u[i])))),w:[0,1,2].map(i=>avg(s.map(x=>x.w[i])))})}
+      if(performance.now()-t0>30000){clearInterval(iv);el.textContent='Could not get a steady reading. Brace the tool against the wheel and try again.';rej()}
     },50)});
 }
-const avg=a=>a.reduce((s,v)=>s+v,0)/(a.length||1), std=a=>{const m=avg(a);return Math.sqrt(avg(a.map(v=>(v-m)**2)))};
-const circAvg=a=>{const s=avg(a.map(v=>Math.sin(v/D))),c=avg(a.map(v=>Math.cos(v/D)));return Math.atan2(s,c)*D};
 
-/* ---------- setup ---------- */
-function signText(){$('signst').textContent=upSign===null?'Sign check not done yet.':'Sign check saved ('+(upSign>0?'standard':'inverted')+' axes).'}
+/* ---------- settings ---------- */
+[['setTire','tire'],['setDur','dur'],['setStill','still'],['setDec','dec']].forEach(([id,k])=>{$(id).value=cfg[k];$(id).oninput=()=>{const v=parseFloat($(id).value);if(v>0){cfg[k]=k==='dec'?Math.min(3,Math.round(v)):v;store.set('cfg',cfg);tape()}}});
+function signText(){$('signst').textContent=upSign===null?'Not done yet.':'Saved ('+(upSign>0?'standard':'inverted')+' axes) ✓'}
 signText();
-$('signbtn').onclick=()=>{if(!live){$('signst').textContent='Start sensors first.';return}
+$('signbtn').onclick=()=>{if(!live){$('signst').textContent='Start the sensors first.';return}
   const z=g[2];if(Math.abs(z)<8){$('signst').textContent='Lay the phone flat, screen up, and try again.';return}
   upSign=z>0?1:-1;store.set('upSign',upSign);signText()};
-const tire=$('tire');tire.value=store.get('tire',580);tire.oninput=()=>{store.set('tire',+tire.value||580);tape()};
-const tireD=()=>+tire.value||580;
 
-/* ---------- live loop ---------- */
-setInterval(()=>{if(!live||!buf.length)return;const s=buf[buf.length-1];
-  const c=fixCam(s.c);
-  $('fCross').textContent=f2(Math.asin(s.u[1])*D);$('cLive').innerHTML=f2(c).replace('°','<span class="unit">°</span>');
-  $('wg').setAttribute('transform','rotate('+Math.max(-25,Math.min(25,c*5))+')');
-  $('cOff').textContent=upSign===null?'Do the sign check in Setup first':(toolOff?'Tool error '+f2(toolOff)+' removed':'Do an A+B pair to remove tool error')+(floor.x?' · floor '+f2(floor.x)+' removed':'');
-  $('sCam').textContent=f2(c);if(ref&&steerZeroed)$('sLive').innerHTML=s.h.toFixed(1)+'<span class="unit">°</span>';
-},100);
+/* ---------- wheel pickers ---------- */
+const names={LF:'left front',RF:'right front',LR:'left rear',RR:'right rear',F:'front',R:'rear'};
+function picker(id,key,def,onch){const el=$(id);let v=store.get(key,def);const set=x=>{v=x;store.set(key,x);el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===x));if(onch)onch(x)};
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>set(b.dataset.w));set(v);return ()=>v}
+const camW=picker('camWheel','camW','LF',w=>{$('cWl').textContent='('+names[w]+')'});
+const casW=picker('casWheel','casW','LF',w=>{$('sWl').textContent='('+names[w]+')'});
+const toeA=picker('toeAxle','toeA','F');
+const saveRes=()=>store.set('res',results);
 
-/* ---------- floor ---------- */
-let floor=store.get('floor',{x:0,y:0}), fA={};
-// along-bar tilt: up vector on the phone's long axis (UP end higher = +)
-function showFloor(){$('fXr').textContent=floor.x?f2(floor.x):'--';$('fYr').textContent=floor.y?f2(floor.y):'--'}
+/* ---------- floor (optional) ---------- */
+let fA={};
+function showFloor(){$('fXr').textContent=floor.x?f2(floor.x):'--';$('fYr').textContent=floor.y?f2(floor.y):'--';
+  $('cFloorNote').textContent=floor.x?'Floor correction of '+f2(floor.x)+' is applied.':'Floor not measured, so a level floor is assumed. For better accuracy, use the optional Floor tab.'}
 showFloor();
-async function fCap(k,ab){try{const r=await capture($('fSt'));const t=Math.asin(r.u[1])*D;
+async function fCap(k,ab){try{const r=await capture($('fSt'));const t=Math.asin(clamp1(r.u[1]))*D;
   if(ab==='A'){fA[k]=t;$('fSt').textContent='A = '+f2(t)+'. Turn the tool round and tap B.';return}
   if(fA[k]==null){$('fSt').textContent='Capture A first.';return}
   floor[k]=(fA[k]-t)/2;fA[k]=null;store.set('floor',floor);showFloor();
-  $('fSt').textContent=(k==='x'?'Side-to-side':'Front-to-back')+' saved: '+f2(floor[k])+'.'}catch(e){}}
+  $('fSt').textContent=(k==='x'?'Side-to-side':'Front-to-back')+' slope saved: '+f2(floor[k])+' ✓'}catch(e){}}
 $('fxA').onclick=()=>fCap('x','A');$('fxB').onclick=()=>fCap('x','B');$('fyA').onclick=()=>fCap('y','A');$('fyB').onclick=()=>fCap('y','B');
 $('fClr').onclick=()=>{floor={x:0,y:0};store.set('floor',floor);showFloor();$('fSt').textContent='Floor correction cleared.'};
-// raw camber -> true camber: remove tool error, then floor roll (left-low tilts left wheel out, right wheel in)
-const fixCam=raw=>raw-toolOff-(side==='L'?floor.x:-floor.x);
+const fixCam=raw=>raw-toolOff-(camW()[0]==='L'?floor.x:-floor.x);
+$('resetAll').onclick=()=>{toolOff=0;floor={x:0,y:0};results={cam:{},cas:{},toe:{}};store.set('toolOff',0);store.set('floor',floor);saveRes();showFloor();$('signst').textContent='Tool error, floor and results reset.'};
+
+/* ---------- live readouts ---------- */
+setInterval(()=>{if(!live||!buf.length)return;const s=buf[buf.length-1],c=fixCam(s.c);
+  $('cLive').innerHTML=big(c);$('wg').setAttribute('transform','rotate('+Math.max(-25,Math.min(25,c*5))+')');
+  $('cOff').textContent=upSign===null?'Do the sign check (Start tab) first':(toolOff?'tool error removed':'do one A+B pair to remove tool error');
+  const tilt=Math.asin(clamp1(s.u[1]))*D;$('fLive').innerHTML=big(tilt);
+  const lv=$('lvl');if(lv)lv.setAttribute('transform','rotate('+Math.max(-30,Math.min(30,-tilt*10))+')');
+  $('sCam').textContent=f2(c);if(ref&&steerZeroed)$('sLive').innerHTML=s.h.toFixed(1)+'<span class="u">°</span>';
+},100);
 
 /* ---------- camber ---------- */
+const explainCam=c=>Math.abs(c)<0.05?'essentially zero':c<0?'top of tyre leans in':'top of tyre leans out';
 let cA=null;
-$('cA').onclick=async()=>{try{cA=(await capture($('cSt'))).c;$('cSt').textContent='A = '+f2(cA)+'. Now flip the tool and Capture B.'}catch(e){}};
+$('cA').onclick=async()=>{try{cA=(await capture($('cSt'))).c;$('cSt').textContent='A captured. Now flip the tool and tap Capture B.'}catch(e){}};
 $('cB').onclick=async()=>{if(cA===null){$('cSt').textContent='Capture A first.';return}
-  try{const b=(await capture($('cSt'))).c;toolOff=(cA-b)/2;const cam=fixCam((cA+b)/2+toolOff);store.set('toolOff',toolOff);
-  $('cRes').textContent=f2(cam);$('cErr').textContent=f2(toolOff);
-  $('cSt').textContent=Math.abs(toolOff)>1.5?'Tool error is large. Check that both prongs are on the lip.':'Done.';cA=null}catch(e){}};
+  try{const r=await capture($('cSt')),b=r.c;toolOff=(cA-b)/2;store.set('toolOff',toolOff);
+  const cam=fixCam((cA+b)/2+toolOff),w=camW();results.cam[w]={v:cam,t:Date.now()};saveRes();
+  $('cRes').textContent=f2(cam);$('cMean').textContent=explainCam(cam);$('cErr').textContent=f2(toolOff);
+  $('cRaw').textContent='Raw A '+cA.toFixed(3)+'°, B '+b.toFixed(3)+'°, noise ±'+r.sd.toFixed(3)+'°, floor term '+(w[0]==='L'?floor.x:-floor.x).toFixed(3)+'°';
+  $('cSt').textContent=Math.abs(toolOff)>1.5?'Tool error is large. Check that both prongs are on the rim lip.':'Saved for the '+names[w]+' wheel ✓';cA=null}catch(e){}};
 
 /* ---------- caster ---------- */
-let side=store.get('side','L'), steerZeroed=false, sCL=null, sCR=null;
-function setSide(s){side=s;store.set('side',s);for(const k of ['s','c']){$(k+'SideL').style.outline=s==='L'?'3px solid var(--acc)':'';$(k+'SideR').style.outline=s==='R'?'3px solid var(--acc)':''}}
-setSide(side);for(const k of ['s','c']){$(k+'SideL').onclick=()=>setSide('L');$(k+'SideR').onclick=()=>setSide('R')}
-$('sZero').onclick=async()=>{try{const r=await capture($('sSt'),2);bias=r.w;setRef();steerZeroed=true;sCL=sCR=null;$('sSt').textContent='Zeroed. Steer left to about 20°.'}catch(e){}};
-async function sCap(dir){if(!steerZeroed){$('sSt').textContent='Zero steer first.';return}
+let sCL=null,sCR=null;
+$('sZero').onclick=async()=>{try{const r=await capture($('sSt'),2);bias=r.w;setRef();steerZeroed=true;sCL=sCR=null;$('sSt').textContent='Zeroed. Steer left to about +20°.'}catch(e){}};
+async function sCap(dir){if(!steerZeroed){$('sSt').textContent='Tap Zero steer first.';return}
   try{const r=await capture($('sSt'));if(dir==='L')sCL={c:r.c,a:r.h};else sCR={c:r.c,a:r.h};
-  $('sSt').textContent=(dir==='L'?'Left':'Right')+' captured at '+r.h.toFixed(1)+'°.';
-  if(sCL&&sCR){const den=Math.sin(Math.abs(sCL.a)/D)+Math.sin(Math.abs(sCR.a)/D);
-    if(sCL.a<5||sCR.a>-5){$('sSt').textContent='Steer at least 10° each way (left reads +, right reads −).';return}
-    const cas=(side==='L'?(sCL.c-sCR.c):(sCR.c-sCL.c))/den;
-    $('sRes').textContent=(cas-floor.y).toFixed(2)+'°'+(floor.y?' (floor '+f2(floor.y)+' removed)':'');$('sSw').textContent=sCL.a.toFixed(0)+'° / '+sCR.a.toFixed(0)+'°'}}catch(e){}}
+  $('sSt').textContent=(dir==='L'?'Left':'Right')+' captured at '+r.h.toFixed(1)+'°.'+(dir==='L'?' Now steer right to about −20°.':'');
+  if(sCL&&sCR){if(sCL.a<5||sCR.a>-5){$('sSt').textContent='Steer at least 10° each way: left reads +, right reads −.';return}
+    const den=Math.sin(Math.abs(sCL.a)/D)+Math.sin(Math.abs(sCR.a)/D),w=casW();
+    const cas=(w[0]==='L'?(sCL.c-sCR.c):(sCR.c-sCL.c))/den-floor.y;
+    results.cas[w]={v:cas,t:Date.now()};saveRes();
+    $('sRes').textContent=cas.toFixed(cfg.dec)+'°';$('sSw').textContent=sCL.a.toFixed(0)+'° / '+sCR.a.toFixed(0)+'°';
+    $('sRaw').textContent='Camber at left turn '+sCL.c.toFixed(3)+'°, at right turn '+sCR.c.toFixed(3)+'°, floor pitch term '+floor.y.toFixed(3)+'°';
+    $('sSt').textContent='Saved for the '+names[w]+' wheel ✓'}}catch(e){}}
 $('sL').onclick=()=>sCap('L');$('sR').onclick=()=>sCap('R');
 
 /* ---------- toe ---------- */
-let T=[];
-$('t1').onclick=async()=>{T=[];$('t2').disabled=$('t3').disabled=true;steerZeroed=false;
-  try{const r=await capture($('tSt'),4);bias=r.w;setRef();T[0]={t:r.t,h:heading()};$('tSt').textContent='Left captured. Walk to the right wheel.';$('t2').disabled=false}catch(e){}};
-$('t2').onclick=async()=>{try{const r=await capture($('tSt'));T[1]={t:r.t,h:r.h};$('tSt').textContent='Right captured. Walk back to the left wheel.';$('t3').disabled=false}catch(e){}};
-$('t3').onclick=async()=>{try{const r=await capture($('tSt'));T[2]={t:r.t,h:r.h};
-  const drift=wrap180(T[2].h-T[0].h), rate=drift/(T[2].t-T[0].t);
-  const hR=T[1].h-rate*(T[1].t-T[0].t);
-  const toe=wrap180(180-wrap360(T[0].h-hR));
-  $('tRes').innerHTML=f2(toe).replace('°','<span class="unit">°</span>');
-  $('tMm').textContent=(tireD()*Math.sin(toe/D)).toFixed(1)+' mm';
-  $('tDr').textContent=drift.toFixed(2)+'°';$('tDr').className=Math.abs(drift)>0.3?'warn':'good';
-  $('tTm').textContent=(T[2].t-T[0].t).toFixed(0)+' s';
-  $('tSt').textContent=Math.abs(drift)>0.3?'Drift was high. Run it again, moving smoothly.':'Done.';
+let Tq=[];
+$('t1').onclick=async()=>{Tq=[];$('t2').disabled=$('t3').disabled=true;steerZeroed=false;
+  try{const r=await capture($('tSt'),4);bias=r.w;setRef();Tq[0]={t:r.t,h:heading()};$('tSt').textContent='Left captured. Walk round the front to the right wheel.';$('t2').disabled=false}catch(e){}};
+$('t2').onclick=async()=>{try{const r=await capture($('tSt'));Tq[1]={t:r.t,h:r.h};$('tSt').textContent='Right captured. Walk back to the left wheel.';$('t3').disabled=false}catch(e){}};
+$('t3').onclick=async()=>{try{const r=await capture($('tSt'));Tq[2]={t:r.t,h:r.h};
+  const drift=wrap180(Tq[2].h-Tq[0].h),rate=drift/(Tq[2].t-Tq[0].t),hR=Tq[1].h-rate*(Tq[1].t-Tq[0].t);
+  const toe=wrap180(180-wrap360(Tq[0].h-hR)),ax=toeA();results.toe[ax]={v:toe,t:Date.now()};saveRes();
+  $('tRes').innerHTML=big(toe);$('tMm').textContent=(cfg.tire*Math.sin(toe/D)).toFixed(1)+' mm';
+  $('tDr').textContent=drift.toFixed(2)+'°';$('tDr').className=Math.abs(drift)>0.3?'warn':'good';$('tTm').textContent=(Tq[2].t-Tq[0].t).toFixed(0)+' s';
+  $('tRaw').textContent='Headings L '+Tq[0].h.toFixed(3)+'°, R '+Tq[1].h.toFixed(3)+'° (drift-corrected '+hR.toFixed(3)+'°), drift '+(rate*60).toFixed(3)+'°/min';
+  $('tSt').textContent=Math.abs(drift)>0.3?'Drift was high. Run it again, moving smoothly.':'Saved: '+(toe>=0?'toe-in':'toe-out')+' on the '+names[ax]+' axle ✓';
   $('t2').disabled=$('t3').disabled=true}catch(e){}};
+
+/* ---------- results ---------- */
+const fmt=(o,k)=>o[k]?f2(o[k].v):'—';
+function drawResults(){
+  let s=car(180,150);
+  const put=(x,y,lines,anc)=>lines.forEach((l,i)=>{s+=T(x,y+i*18,l,`text-anchor="${anc}" font-size="14"`)});
+  const cas=k=>results.cas[k]?results.cas[k].v.toFixed(cfg.dec)+'°':'—';
+  put(120,86,['camber '+fmt(results.cam,'LF'),'caster '+cas('LF')],'end');
+  put(240,86,['camber '+fmt(results.cam,'RF'),'caster '+cas('RF')],'start');
+  put(120,212,['camber '+fmt(results.cam,'LR')],'end');put(240,212,['camber '+fmt(results.cam,'RR')],'start');
+  s+=T(180,118,'toe '+fmt(results.toe,'F'),'text-anchor="middle" font-weight="700" font-size="14"')+T(180,196,'toe '+fmt(results.toe,'R'),'text-anchor="middle" font-weight="700" font-size="14"');
+  $('resPic').innerHTML=svg('0 0 360 260',s);
+  const row=(n,o,k)=>`<tr><td>${n}</td><td>${o[k]?o[k].v.toFixed(3)+'°':'—'}</td><td>${o[k]?new Date(o[k].t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}</td></tr>`;
+  $('resTable').innerHTML='<tr><th>Reading</th><th>Value</th><th>When</th></tr>'+['LF','RF','LR','RR'].map(k=>row('Camber '+k,results.cam,k)).join('')+['LF','RF'].map(k=>row('Caster '+k,results.cas,k)).join('')+['F','R'].map(k=>row('Toe '+names[k],results.toe,k)).join('');
+}
+$('copyRes').onclick=async()=>{const L=[];for(const k of ['LF','RF','LR','RR'])if(results.cam[k])L.push('Camber '+k+': '+f2(results.cam[k].v));
+  for(const k of ['LF','RF'])if(results.cas[k])L.push('Caster '+k+': '+results.cas[k].v.toFixed(cfg.dec)+'°');
+  for(const k of ['F','R'])if(results.toe[k])L.push('Toe '+names[k]+' (total): '+f2(results.toe[k].v));
+  const txt=L.join('\n')||'No results yet.';try{await navigator.clipboard.writeText(txt);$('rSt').textContent='Copied ✓'}catch(e){$('rSt').textContent=txt}};
+$('clrRes').onclick=()=>{results={cam:{},cas:{},toe:{}};saveRes();drawResults();$('rSt').textContent='Cleared.'};
 
 /* ---------- tape ---------- */
 function tape(){const F=parseFloat($('fF').value),R=parseFloat($('fR').value);if(!(F>0&&R>0)){$('fDeg').textContent=$('fSide').textContent='--';return}
-  const d=R-F, a=Math.asin(Math.max(-1,Math.min(1,d/tireD())))*D;$('fDeg').textContent=f2(a);$('fSide').textContent=f2(a/2)}
+  const a=Math.asin(clamp1((R-F)/cfg.tire))*D;$('fDeg').textContent=f2(a);$('fSide').textContent=f2(a/2)}
 $('fF').oninput=$('fR').oninput=tape;
+
+setMode(store.get('pro',false));show(store.get('tab','start'));
 }
 </script>
 </body>

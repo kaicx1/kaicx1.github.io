@@ -72,7 +72,7 @@ def cradle():
            box(L, wall + 2.5, 2, cy=-(inner / 2 + wall / 2 - 1.25), z0=lip_z)
     body = base + rails + walls + lips
     # screws on the centre line, heads recessed below the rails
-    for x in (-18, 18):
+    for x in (-20, 20):   # 40 mm spacing, same as the printed spine pegs
         body -= cyl(base_t + 2, M5, x=x, z0=-1)
         body -= cyl(base_t, HEAD_D, x=x, z0=2.5)
     # V notch marks the "UP" end (position A)
@@ -121,6 +121,92 @@ def cradle_16pro():
     return body
 
 
+# ---------------------------------------------------------------------------
+# ALL-PRINTED VERSION: the aluminium bar and screws become printed parts.
+#   spine.stl  x1  centre beam; the cradle snaps onto its two pegs
+#   arm.stl    x2  plug into the spine (crush ribs = no wobble)
+#   foot_slide.stl x2  slide along the arms, pinned at 8 mm steps
+#   pin.stl    x6  (4 used, 2 spare) friction pins, print lying flat
+# ---------------------------------------------------------------------------
+ARM_W, ARM_H = 18.0, 14.0         # arm cross-section (y, z)
+SP_W, SP_H, SP_L = 28.0, 22.0, 150.0
+TUN_D = 45.0                      # how far each arm goes into the spine
+PIN_D, PIN_HOLE = 3.9, 4.2
+RIB = 0.35                        # crush-rib height
+
+
+def _tunnel(length, w, h, x0, direction):
+    """Rectangular socket with crush ribs, opening toward +x if direction>0."""
+    gap = 0.2
+    t = box(length, w + 2 * gap, h + 2 * gap, cx=x0 + direction * length / 2, z0=-(h / 2 + gap))
+    ribs = []
+    for yy in (-w / 4, w / 4):     # ribs on top and bottom faces
+        for zz in (h / 2 + gap - RIB / 2, -(h / 2 + gap) + RIB / 2):
+            ribs.append(box(length, 1.0, RIB + 0.02, cx=x0 + direction * length / 2, cy=yy, z0=zz - RIB / 2))
+    for zz in (-h / 4, h / 4):     # ribs on the side faces
+        for yy in (w / 2 + gap - RIB / 2, -(w / 2 + gap) + RIB / 2):
+            ribs.append(box(length, RIB + 0.02, 1.0, cx=x0 + direction * length / 2, cy=yy, z0=zz - 0.5))
+    for r in ribs:
+        t -= r
+    return t
+
+
+def spine():
+    # printed upright: bottom on the bed, pegs on top
+    body = box(SP_L, SP_W, SP_H)
+    zc = SP_H / 2
+    for d in (1, -1):
+        body -= _tunnel(TUN_D + 1, ARM_W, ARM_H, d * (SP_L / 2 + 1), -d).translate([0, 0, zc])
+        # cross pin (along y) through spine walls and arm
+        px = d * (SP_L / 2 - TUN_D / 2)
+        body -= Manifold.cylinder(SP_W + 2, PIN_HOLE / 2).rotate([90, 0, 0]).translate([px, SP_W / 2 + 1, zc])
+    # snap pegs for the cradle (holes 40 mm apart on the cradle centre line)
+    for x in (-45, -5):
+        shaft = cyl(2.5 + 0.02, 5.1, x=x, z0=SP_H - 0.01)
+        barb = cyl(2.0, 6.3, x=x, z0=SP_H + 2.5, d2=4.6)
+        peg = shaft + barb
+        peg -= box(1.4, 8, 6, cx=x, z0=SP_H + 0.6)      # slit so the barb can squeeze
+        body += peg
+    return body
+
+
+def arm():
+    L = 200.0
+    a = box(L, ARM_W, ARM_H, cx=L / 2)                 # x = 0 is the spine end
+    def hole(u):
+        return Manifold.cylinder(ARM_W + 2, PIN_HOLE / 2).rotate([90, 0, 0]).translate([u, ARM_W / 2 + 1, ARM_H / 2])
+    a -= hole(TUN_D / 2)                               # spine pin
+    # foot positions: prong radius 156..212 mm in 8 mm steps
+    for r in range(156, 213, 8):
+        a -= hole(r - (SP_L / 2 - TUN_D))
+    # chamfer mark on the spine end
+    a -= box(4, ARM_W + 2, 4, cx=0, z0=ARM_H - 2).rotate([0, 0, 0])
+    return a
+
+
+def foot_slide():
+    L, wall = 30.0, 3.2
+    ow, oh = ARM_W + 2 * 0.2 + 2 * wall, ARM_H + 2 * 0.2 + 2 * wall
+    body = box(L, ow, oh, z0=0)
+    body -= _tunnel(L + 2, ARM_W, ARM_H, -(L / 2 + 1), 1).translate([0, 0, oh / 2])
+    body -= Manifold.cylinder(ow + 2, PIN_HOLE / 2).rotate([90, 0, 0]).translate([0, ow / 2 + 1, oh / 2])
+    # prong on top (in use it points at the wheel)
+    collar = cyl(5, PRONG_D + 8, z0=oh - 0.01, d2=PRONG_D)
+    prong = cyl(PRONG_LEN - 6, PRONG_D, z0=oh - 0.01)
+    tip = cyl(6, PRONG_D, z0=oh + PRONG_LEN - 6 - 0.02, d2=3.0)
+    ball = Manifold.sphere(1.6).translate([0, 0, oh + PRONG_LEN - 0.3])
+    return body + collar + prong + tip + ball
+
+
+def pin():
+    # D-shaped so it prints lying flat; 30 mm long with a grip head
+    L = 32.0
+    p = Manifold.cylinder(L, PIN_D / 2).rotate([0, 90, 0]).translate([0, 0, PIN_D / 2 - 0.4])
+    p += Manifold.cylinder(2.5, 4.0).rotate([0, 90, 0]).translate([-2.5, 0, 4.0 - 0.4])
+    p = p ^ box(80, 20, 20, cx=10, z0=0)              # flatten the bottom
+    return p
+
+
 def save(m, name):
     mesh = m.to_mesh()
     tm = trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3],
@@ -135,3 +221,7 @@ if __name__ == "__main__":
     save(foot(), "foot.stl")
     save(cradle(), "cradle.stl")
     save(cradle_16pro(), "cradle_iphone16pro.stl")
+    save(spine(), "spine.stl")
+    save(arm(), "arm.stl")
+    save(foot_slide(), "foot_slide.stl")
+    save(pin(), "pin.stl")
